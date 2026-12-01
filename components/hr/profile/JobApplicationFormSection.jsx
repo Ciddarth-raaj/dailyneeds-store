@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Alert, AlertIcon, Badge, Button, Stack, Text } from "@chakra-ui/react";
 import { SectionCard } from "./SectionCard";
 import { buildJobApplication } from "../../../util/jobApplicationForm";
 import { drawForm } from "../../../util/jobApplicationPdf";
+import HrHelper from "../../../helper/hr";
 
 /**
  * THE JOB APPLICATION FORM - the company's paper form, filled from the
@@ -18,10 +19,26 @@ const todayIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-function JobApplicationFormSection({ employee, placement }) {
+function JobApplicationFormSection({ employee, placement, employeeId, aadhaarLast4 = null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const { ready, missing, values } = buildJobApplication(employee || {}, placement || {}, todayIso());
+  // Not verified yet: the Aadhaar copy's last four (checked when it was uploaded).
+  const [copyLast4, setCopyLast4] = useState(null);
+  useEffect(() => {
+    if (aadhaarLast4 || !employeeId) return undefined;
+    let cancelled = false;
+    HrHelper.getAadhaarCopy(employeeId)
+      .then((res) => {
+        if (!cancelled && res && res.aadhaar_last4) setCopyLast4(res.aadhaar_last4);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [employeeId, aadhaarLast4]);
+  const { ready, missing, values } = buildJobApplication(employee || {}, placement || {}, todayIso(), {
+    aadhaarLast4: aadhaarLast4 || copyLast4,
+  });
 
   const download = async () => {
     setError(null);

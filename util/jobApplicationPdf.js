@@ -132,6 +132,7 @@ async function drawForm(v) {
   y = field(doc, "Marital status", v.marital, M, y, leftW);
   y = field(doc, "Father's name", v.parent_name, M, y, leftW);
   y = field(doc, "Spouse name", v.spouse_name, M, y, leftW);
+  y = field(doc, "Aadhaar number", v.aadhaar, M, y, leftW);
   y = Math.max(y, photoTop + photo.h + 10);
 
   // ------------------------------------------------------------ contact

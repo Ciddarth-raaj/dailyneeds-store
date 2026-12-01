@@ -998,6 +998,8 @@ function EmployeeProfile() {
           <JobApplicationFormSection
             employee={employee || {}}
             placement={currentPlacement(employee || {}, lifecycle || {})}
+            employeeId={identity.employee_id}
+            aadhaarLast4={(dataOf(aadhaarOutcome) || {}).aadhaar_last4 || null}
           />
 
           {/* -------------------------------------------------- lifecycle

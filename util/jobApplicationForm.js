@@ -31,8 +31,9 @@ const ddmmyyyy = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
  * `{ ready, missing: [label], values }` for one employee. `placement` is
  * `currentPlacement(employee, lifecycle)` - the department and joining date
  * the profile itself shows. `today` is YYYY-MM-DD (for the age).
+ * `aadhaarLast4` is the verified Aadhaar's, or the Aadhaar copy's.
  */
-function buildJobApplication(employee = {}, placement = {}, today) {
+function buildJobApplication(employee = {}, placement = {}, today, { aadhaarLast4 = null } = {}) {
   const e = employee || {};
   const dob = toIsoDate(e.dob);
   const doj = toIsoDate(placement.date_of_joining || e.date_of_joining);
@@ -71,6 +72,8 @@ function buildJobApplication(employee = {}, placement = {}, today) {
     designation: text(placement.designation_name || e.designation_name),
     branch: text(placement.outlet || e.outlet_name),
     salary_details: "",
+    // Only the last four digits, ever - masked the way UIDAI prints it.
+    aadhaar: /^\d{4}$/.test(text(aadhaarLast4)) ? `XXXX XXXX ${text(aadhaarLast4)}` : "",
   };
 
   const required = [
@@ -79,6 +82,7 @@ function buildJobApplication(employee = {}, placement = {}, today) {
     ["gender_recorded", "Gender"],
     ["marital", "Marital status"],
     ["parent_name", "Father's name"],
+    ["aadhaar", "Aadhaar (verify it, or upload the Aadhaar copy)"],
     ["permanent_address", "Permanent address"],
     ["temporary_address", "Residential address"],
     ["phone", "Mobile number"],

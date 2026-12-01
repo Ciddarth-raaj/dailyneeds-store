@@ -24,7 +24,7 @@ const employee = {
 const placement = { date_of_joining: "2026-11-24", department_name: "Sales" };
 
 test("a complete record is ready, and every line is filled the way the form asks", () => {
-  const { ready, missing, values } = buildJobApplication(employee, placement, "2026-12-01");
+  const { ready, missing, values } = buildJobApplication(employee, placement, "2026-12-01", { aadhaarLast4: "0124" });
   assert.deepStrictEqual(missing, []);
   assert.strictEqual(ready, true);
   assert.strictEqual(values.dob, "11/02/1990  (36 years)");
@@ -34,6 +34,7 @@ test("a complete record is ready, and every line is filled the way the form asks
   assert.strictEqual(values.registration_no, "2321");
   assert.strictEqual(values.date_of_joining, "24/11/2026");
   assert.strictEqual(values.department, "Sales");
+  assert.strictEqual(values.aadhaar, "XXXX XXXX 0124", "only the last four, masked");
   assert.strictEqual(values.expected_salary, "");
   assert.strictEqual(values.salary_details, "", "salary is left for the office to write");
 });
@@ -45,14 +46,21 @@ test("until the record is complete, the missing details are named", () => {
     "2026-12-01"
   );
   assert.strictEqual(ready, false);
-  assert.deepStrictEqual(missing, ["Previous experience", "Photo", "Department", "Spouse name"]);
+  assert.deepStrictEqual(missing, [
+    "Aadhaar (verify it, or upload the Aadhaar copy)",
+    "Previous experience",
+    "Photo",
+    "Department",
+    "Spouse name",
+  ]);
 });
 
 test("unmarried needs no spouse; 'None' is not a course; another gender is not circled but does not block", () => {
   const { missing, values } = buildJobApplication(
     { ...employee, marital_status: "Single", spouse_name: "", additional_course: "None", gender: "O" },
     placement,
-    "2026-12-01"
+    "2026-12-01",
+    { aadhaarLast4: "0124" }
   );
   assert.strictEqual(values.marital, "Unmarried");
   assert.strictEqual(values.spouse_name, "");
