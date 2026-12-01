@@ -82,6 +82,8 @@ const payrollReport = {
   updateTemplate: (templateId, payload) => data(API.put(`${BASE}/templates/${templateId}`, payload)),
   renameTemplate: (templateId, templateName) =>
     data(API.patch(`${BASE}/templates/${templateId}/name`, { template_name: templateName })),
+  shareTemplate: (templateId, isShared) =>
+    data(API.patch(`${BASE}/templates/${templateId}/sharing`, { is_shared: Boolean(isShared) })),
   duplicateTemplate: (templateId, templateName) =>
     data(API.post(`${BASE}/templates/${templateId}/duplicate`, { template_name: templateName })),
   deleteTemplate: (templateId) => data(API.delete(`${BASE}/templates/${templateId}`)),

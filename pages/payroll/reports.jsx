@@ -448,6 +448,12 @@ function PayrollReports() {
                   if (body) setTemplateId(body.template.template_id);
                 }}
                 onUpdate={(t) => templateCall(PayrollReportHelper.updateTemplate(t.template_id, structure()), `Template "${t.template_name}" updated`)}
+                onShare={(t, isShared) =>
+                  templateCall(
+                    PayrollReportHelper.shareTemplate(t.template_id, isShared),
+                    isShared ? `"${t.template_name}" is now shared with other users` : `"${t.template_name}" is no longer shared`
+                  )
+                }
                 onRename={(t, name) => templateCall(PayrollReportHelper.renameTemplate(t.template_id, name), "Template renamed")}
                 onDuplicate={async (t, name) => {
                   const body = await templateCall(PayrollReportHelper.duplicateTemplate(t.template_id, name), `Template "${name}" created`);

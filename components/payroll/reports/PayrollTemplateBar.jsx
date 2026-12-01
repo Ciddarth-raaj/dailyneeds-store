@@ -30,7 +30,9 @@ import {
  * any month: a template made in September shows October's data when applied
  * to October.
  *
- * Built-in and other people's shared templates are read-only; Duplicate is
+ * The owner can share a template (with manage_shared_report_templates) or
+ * stop sharing it from the menu. Built-in and other people's shared
+ * templates are read-only; Duplicate is
  * the way to make one your own. The server enforces the same rules - the
  * `permissions` on each template only decide which menu items are offered.
  */
@@ -45,6 +47,7 @@ function PayrollTemplateBar({
   onDuplicate,
   onDelete,
   onSetDefault,
+  onShare,
   canShare,
   busy,
 }) {
@@ -114,6 +117,17 @@ function PayrollTemplateBar({
             <MenuItem isDisabled={!can("canCopy")} onClick={() => open("duplicate")}>
               Duplicate Template
             </MenuItem>
+            {current && current.is_shared && !current.is_system && can("canEdit") ? (
+              <MenuItem onClick={() => onShare(current, false)}>Stop Sharing</MenuItem>
+            ) : (
+              <MenuItem
+                isDisabled={!canShare || !can("canEdit") || !current || Boolean(current.is_system)}
+                onClick={() => onShare(current, true)}
+                title={canShare ? undefined : "You do not have permission to share templates"}
+              >
+                Share with Other Users
+              </MenuItem>
+            )}
             <MenuItem isDisabled={!can("canDelete")} onClick={() => open("delete")} color="red.600">
               Delete Template
             </MenuItem>
@@ -127,6 +141,11 @@ function PayrollTemplateBar({
             )}
           </MenuList>
         </Menu>
+        {current && current.is_shared && !current.is_system ? (
+          <Badge colorScheme="green" fontSize="10px">
+            Shared
+          </Badge>
+        ) : null}
         {current && current.is_default ? (
           <Badge colorScheme="purple" fontSize="10px">
             Default

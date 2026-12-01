@@ -33,6 +33,7 @@ test("the helper calls exactly the /reports/payroll routes the backend defines",
   }
   assert.match(helper, /\/templates\/\$\{templateId\}\/name/);
   assert.match(helper, /\/templates\/\$\{templateId\}\/duplicate/);
+  assert.match(helper, /\/templates\/\$\{templateId\}\/sharing/);
 });
 
 test("the word Upload is never used for the statutory actions", () => {
@@ -74,6 +75,7 @@ test("the template bar offers every template action", () => {
     assert.ok(templates.includes(label), label);
   }
   assert.match(templates, /can\("canEdit"\)/);
+  assert.ok(templates.includes("Share with Other Users") && templates.includes("Stop Sharing"));
   assert.match(templates, /can\("canDelete"\)/);
 });
 
