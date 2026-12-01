@@ -367,6 +367,23 @@ const hr = {
         .catch(reject);
     }),
 
+  /**
+   * POST /hr/employee/:id/aadhaar/manual-approve — approve_aadhaar_manually +
+   * branch scope, PENDING Aadhaars only, checked against the Aadhaar copy on
+   * file. Verifies and attaches in one call.
+   */
+  approveAadhaarManually: (employeeId, { aadhaar_number, consent_given, original_checked, demographics }) =>
+    new Promise((resolve, reject) => {
+      API.post(`/hr/employee/${employeeId}/aadhaar/manual-approve`, {
+        aadhaar_number,
+        consent_given,
+        original_checked,
+        demographics,
+      })
+        .then((res) => resolve(res.data))
+        .catch(reject);
+    }),
+
   /** POST /hr/employee/:id/aadhaar/qr-verify — verify_employee_aadhaar + branch scope. */
   verifyAadhaarQrForEmployee: (employeeId, { aadhaar_number, consent_given, qr_data }) =>
     new Promise((resolve, reject) => {

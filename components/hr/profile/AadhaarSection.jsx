@@ -32,7 +32,14 @@ import { aadhaarSectionView } from "../../../util/hrStatus";
  * PENDING produces "No Aadhaar on record", and a refusal reads "Aadhaar
  * status not available with your access" while disclosing nothing.
  */
-function AadhaarSection({ aadhaarOutcome, canVerify, onVerify }) {
+/** How the Aadhaar was verified, in words - a manual approval is a different assurance. */
+const METHOD_TEXT = {
+  QR: "Verified by its UIDAI-signed QR",
+  MANUAL: "Approved manually by HR after checking the original",
+  DIGILOCKER: "Verified through DigiLocker",
+};
+
+function AadhaarSection({ aadhaarOutcome, canVerify, onVerify, allowManualApproval = false, onApprove }) {
   const view = aadhaarSectionView(aadhaarOutcome);
   const data = (aadhaarOutcome && aadhaarOutcome.data) || {};
 
@@ -47,6 +54,15 @@ function AadhaarSection({ aadhaarOutcome, canVerify, onVerify }) {
             <Text>
               Verified, ending <strong>{data.aadhaar_last4}</strong>.
             </Text>
+            {data.verification_method ? (
+              <Text color={data.verification_method === "MANUAL" ? "orange.700" : "gray.700"}>
+                {METHOD_TEXT[data.verification_method] || "Verified"}
+                {data.verification_method === "MANUAL" && data.verified_by_employee_id
+                  ? ` (employee ${data.verified_by_employee_id})`
+                  : ""}
+                {data.verified_at ? `, on ${String(data.verified_at).slice(0, 10).split("-").reverse().join("/")}` : ""}.
+              </Text>
+            ) : null}
             {data.name_as_per_aadhaar ? (
               <Text>
                 Name as per Aadhaar: <strong>{data.name_as_per_aadhaar}</strong>
@@ -59,10 +75,23 @@ function AadhaarSection({ aadhaarOutcome, canVerify, onVerify }) {
         ) : (
           <>
             <Text color="gray.600">{view.message}</Text>
-            {canVerify && view.canOfferVerify ? (
-              <Button size="sm" colorScheme="purple" alignSelf="flex-start" onClick={onVerify}>
-                Verify now
-              </Button>
+            <Stack direction="row" spacing={2}>
+              {canVerify && view.canOfferVerify ? (
+                <Button size="sm" colorScheme="purple" onClick={onVerify}>
+                  Verify now
+                </Button>
+              ) : null}
+              {allowManualApproval && view.canOfferVerify && onApprove ? (
+                <Button size="sm" variant="outline" colorScheme="orange" onClick={onApprove}>
+                  Approve manually
+                </Button>
+              ) : null}
+            </Stack>
+            {allowManualApproval && view.canOfferVerify ? (
+              <Text fontSize="xs" color="gray.500">
+                Approve manually only when the QR cannot be read: check the original Aadhaar against the employee and
+                the Aadhaar copy on file.
+              </Text>
             ) : null}
           </>
         )}

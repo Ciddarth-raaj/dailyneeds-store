@@ -1,49 +1,52 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, AlertIcon, Box, Button, Input, Spinner, Stack, Text } from "@chakra-ui/react";
+import { decodeQr, preloadDecoders, imageFromFile } from "../../util/qrDecode";
 
 /**
- * Reads the Aadhaar SECURE QR - the large, dense one - from the camera or
- * from a photo, and hands its text to `onDecoded`. It decides nothing: the
- * text goes to the server, which checks UIDAI's signature.
+ * Reads the Aadhaar SECURE QR - the large, dense one - and hands its text to
+ * `onDecoded`. It decides nothing: the server checks UIDAI's signature.
  *
- * ZXing, in TRY_HARDER mode, because the Secure QR is far denser than an
- * ordinary QR and a quick decoder misses it. Loaded only in the browser,
- * only when this opens.
+ * THREE WAYS IN, most reliable first:
  *
- * The camera is the back one where there is a choice, and it is always
- * released - on a successful read, on Stop, and when the dialog closes.
+ *   Take photo     the phone's own camera app, full resolution and focused.
+ *                  The most reliable by far for a code this dense.
+ *   Upload photo   a photo or scan already taken.
+ *   Live camera    frames from the camera at the highest resolution it
+ *                  offers. Fine on a phone; a laptop webcam often cannot
+ *                  resolve the Aadhaar QR at all, and the screen says so.
+ *
+ * Decoding is `util/qrDecode.js`: the browser's own barcode reader where it
+ * has one, then ZBar, then ZXing. The camera is always released - on a read,
+ * on Stop, and when the dialog closes.
  */
+const FRAME_INTERVAL_MS = 350;
+
 function AadhaarQrScanner({ onDecoded, isBusy = false }) {
   const video = useRef(null);
-  const controls = useRef(null);
-  const fileInput = useRef(null);
+  const stream = useRef(null);
+  const timer = useRef(null);
+  const decoding = useRef(false);
+  const photoInput = useRef(null);
+  const uploadInput = useRef(null);
   const [mode, setMode] = useState("idle"); // idle | camera | reading
+  const [resolution, setResolution] = useState(null);
   const [error, setError] = useState(null);
 
   const stop = () => {
-    if (controls.current) {
-      try {
-        controls.current.stop();
-      } catch (err) {
-        // already stopped
-      }
-      controls.current = null;
-    }
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+    if (stream.current) stream.current.getTracks().forEach((t) => t.stop());
+    stream.current = null;
+    if (video.current) video.current.srcObject = null;
+    decoding.current = false;
     setMode("idle");
   };
 
-  useEffect(() => stop, []);
-
-  const reader = async () => {
-    const [{ BrowserQRCodeReader }, { DecodeHintType, BarcodeFormat }] = await Promise.all([
-      import("@zxing/browser"),
-      import("@zxing/library"),
-    ]);
-    const hints = new Map();
-    hints.set(DecodeHintType.TRY_HARDER, true);
-    hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.QR_CODE]);
-    return new BrowserQRCodeReader(hints, { delayBetweenScanAttempts: 150 });
-  };
+  useEffect(() => {
+    preloadDecoders();
+    return stop;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const done = (text) => {
     stop();
@@ -53,25 +56,49 @@ function AadhaarQrScanner({ onDecoded, isBusy = false }) {
   const startCamera = async () => {
     setError(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setError("This browser cannot use the camera here. Upload a photo of the QR instead.");
+      setError("This browser cannot use the camera here. Use Take photo or Upload photo instead.");
       return;
     }
-    setMode("camera");
     try {
-      const r = await reader();
-      controls.current = await r.decodeFromConstraints(
-        { video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } },
-        video.current,
-        (result) => {
-          if (result) done(result.getText());
+      const s = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
+      });
+      stream.current = s;
+      const track = s.getVideoTracks()[0];
+      try {
+        // Keep refocusing as the card moves, where the camera allows it.
+        await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+      } catch (err) {
+        // not supported; fine
+      }
+      video.current.srcObject = s;
+      await video.current.play();
+      const settings = track.getSettings ? track.getSettings() : {};
+      setResolution(settings.width && settings.height ? { w: settings.width, h: settings.height } : null);
+      setMode("camera");
+
+      const frame = document.createElement("canvas");
+      timer.current = setInterval(async () => {
+        const v = video.current;
+        if (decoding.current || !v || !v.videoWidth) return;
+        decoding.current = true;
+        try {
+          frame.width = v.videoWidth;
+          frame.height = v.videoHeight;
+          frame.getContext("2d").drawImage(v, 0, 0);
+          const text = await decodeQr(frame, { quick: true });
+          if (text && stream.current) done(text);
+        } finally {
+          decoding.current = false;
         }
-      );
+      }, FRAME_INTERVAL_MS);
     } catch (err) {
       stop();
       setError(
         err && err.name === "NotAllowedError"
-          ? "Camera permission was refused. Allow the camera, or upload a photo of the QR instead."
-          : "The camera could not be started. Upload a photo of the QR instead."
+          ? "Camera permission was refused. Allow the camera, or use Take photo / Upload photo instead."
+          : "The camera could not be started. Use Take photo or Upload photo instead."
       );
     }
   };
@@ -83,20 +110,24 @@ function AadhaarQrScanner({ onDecoded, isBusy = false }) {
     stop();
     setError(null);
     setMode("reading");
-    const url = URL.createObjectURL(file);
     try {
-      const r = await reader();
-      const result = await r.decodeFromImageUrl(url);
-      done(result.getText());
-    } catch (err) {
+      const text = await decodeQr(await imageFromFile(file));
+      if (text) {
+        done(text);
+        return;
+      }
       setMode("idle");
       setError(
-        "No Aadhaar QR could be read from that photo. Take it straight on, close enough that the QR fills most of the picture, in good light."
+        "No QR could be read from that photo. Photograph ONLY the QR, close up, so it fills the whole picture - straight on, in good light, in focus (tap the QR on the screen to focus). A photo of the whole page makes the QR too small to read."
       );
-    } finally {
-      URL.revokeObjectURL(url);
+    } catch (err) {
+      setMode("idle");
+      setError((err && err.message) || "That photo could not be read.");
     }
   };
+
+  const lowRes = mode === "camera" && resolution && Math.min(resolution.w, resolution.h) < 1000;
+  const disabled = isBusy || mode === "reading";
 
   return (
     <Stack spacing={3}>
@@ -107,49 +138,61 @@ function AadhaarQrScanner({ onDecoded, isBusy = false }) {
         </Alert>
       ) : null}
 
-      <Box
-        display={mode === "camera" ? "block" : "none"}
-        borderRadius="md"
-        overflow="hidden"
-        bg="black"
-        position="relative"
-      >
+      <Box display={mode === "camera" ? "block" : "none"} borderRadius="md" overflow="hidden" bg="black" position="relative">
         <video ref={video} style={{ width: "100%", maxHeight: 320, objectFit: "cover" }} muted playsInline />
+        <Box
+          position="absolute"
+          top="10%"
+          left="50%"
+          transform="translateX(-50%)"
+          h="80%"
+          style={{ aspectRatio: "1 / 1" }}
+          border="2px solid rgba(255,255,255,0.8)"
+          borderRadius="md"
+          pointerEvents="none"
+        />
         <Text position="absolute" bottom={2} left={0} right={0} textAlign="center" color="white" fontSize="xs">
-          Hold the large QR steady inside the frame
+          Fill the square with the large QR and hold steady
         </Text>
       </Box>
+
+      {lowRes ? (
+        <Text fontSize="xs" color="orange.600">
+          This camera gives only {resolution.w}x{resolution.h}, which is usually too little for the Aadhaar QR. Use Take
+          photo on a phone instead.
+        </Text>
+      ) : null}
 
       {mode === "reading" || isBusy ? (
         <Stack direction="row" align="center" spacing={2}>
           <Spinner size="sm" />
-          <Text fontSize="sm">{isBusy ? "Checking the QR with UIDAI's signature..." : "Reading the photo..."}</Text>
+          <Text fontSize="sm">{isBusy ? "Checking the QR with UIDAI's signature..." : "Reading the QR in the photo..."}</Text>
         </Stack>
       ) : null}
 
-      <Stack direction="row" spacing={3}>
+      <Stack direction={{ base: "column", sm: "row" }} spacing={2}>
+        <Button size="sm" colorScheme="purple" onClick={() => photoInput.current && photoInput.current.click()} isDisabled={disabled}>
+          Take photo of QR
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => uploadInput.current && uploadInput.current.click()} isDisabled={disabled}>
+          Upload photo
+        </Button>
         {mode === "camera" ? (
-          <Button size="sm" variant="outline" onClick={stop}>
+          <Button size="sm" variant="ghost" onClick={stop}>
             Stop camera
           </Button>
         ) : (
-          <Button size="sm" colorScheme="purple" onClick={startCamera} isDisabled={isBusy || mode === "reading"}>
-            Scan with camera
+          <Button size="sm" variant="ghost" onClick={startCamera} isDisabled={disabled}>
+            Live camera
           </Button>
         )}
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => fileInput.current && fileInput.current.click()}
-          isDisabled={isBusy || mode === "reading"}
-        >
-          Upload photo of QR
-        </Button>
-        <Input ref={fileInput} type="file" accept="image/*" display="none" onChange={fromPhoto} />
+        <Input ref={photoInput} type="file" accept="image/*" capture="environment" display="none" onChange={fromPhoto} />
+        <Input ref={uploadInput} type="file" accept="image/*" display="none" onChange={fromPhoto} />
       </Stack>
       <Text fontSize="xs" color="gray.600">
-        Use the LARGE QR code on the Aadhaar letter, e-Aadhaar print-out or PVC card. The small QR on old Aadhaar
-        cards is not signed and cannot be used.
+        Use the LARGE QR on the Aadhaar letter, e-Aadhaar print-out or PVC card, and photograph only the QR, close up and in
+        focus. On a laptop, Take photo opens the file picker - photograph the QR with a phone and upload it. The small QR on
+        old Aadhaar cards is not signed and cannot be used.
       </Text>
     </Stack>
   );

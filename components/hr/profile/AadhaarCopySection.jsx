@@ -18,7 +18,7 @@ import { displayDate } from "../../../util/displayDate";
  * server for a link that stops working after five minutes, so no permanent
  * URL to the scan ever exists on this page or in the browser's history.
  */
-function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVerified = false }) {
+function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVerified = false, version = 0 }) {
   const [state, setState] = useState("loading"); // loading | ok | denied | error
   const [copy, setCopy] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -44,7 +44,7 @@ function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVeri
   useEffect(() => {
     if (employeeId) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [employeeId]);
+  }, [employeeId, version]);
 
   const upload = async (event) => {
     const file = event.target.files && event.target.files[0];
@@ -106,7 +106,7 @@ function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVeri
   return (
     <SectionCard
       title="Aadhaar Copy"
-      subtitle="A scan or photo of the Aadhaar card. Compulsory unless the Aadhaar is verified by QR scan or DigiLocker."
+      subtitle="A scan or photo of the Aadhaar card. Compulsory unless the Aadhaar is verified by its QR."
       badge={badge}
     >
       <Stack spacing={3} fontSize="sm">
@@ -128,8 +128,8 @@ function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVeri
         ) : (
           <Alert status="error" fontSize="sm">
             <AlertIcon />
-            Aadhaar is not verified and no copy is on file. One is compulsory - verify the Aadhaar (Scan QR or
-            DigiLocker), or upload a photo or PDF of the Aadhaar card.
+            Aadhaar is not verified and no copy is on file. One is compulsory - verify the Aadhaar by its QR
+            (Verify now), or upload a JPG or PNG photo of the Aadhaar card.
           </Alert>
         )}
 
