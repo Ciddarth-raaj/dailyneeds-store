@@ -40,6 +40,7 @@ import {
   GRADES,
 } from "../../../util/employmentClassification";
 import HrHelper from "../../../helper/hr";
+import { ACCEPT as AADHAAR_COPY_ACCEPT, aadhaarCopyFileError } from "../../../util/aadhaarCopy";
 import { duplicateSummary } from "../../../util/hrStatus";
 import {
   ONBOARDING_STAGES,
@@ -186,6 +187,11 @@ function AddEmployee() {
   const [aadhaarOpen, setAadhaarOpen] = useState(false);
   const [verification, setVerification] = useState(null); // {verification_id, aadhaar_last4}
   const [aadhaarSkipped, setAadhaarSkipped] = useState(false);
+  // THE AADHAAR COPY IS COMPULSORY. Chosen on stage 1 and held here until the
+  // employee exists, then uploaded against the new Employee ID. Neither
+  // Verify nor Skip leaves stage 1 without one.
+  const [aadhaarCopy, setAadhaarCopy] = useState(null);
+  const [aadhaarCopyError, setAadhaarCopyError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   // The create's result. Set at the end of stage 3; stage 4 runs against
@@ -252,11 +258,26 @@ function AddEmployee() {
    * asks for, so either one moves the manager on rather than being confirmed a
    * second time on a button that says nothing.
    */
-  const leaveAadhaar = () => goTo(stage + 1);
+  const leaveAadhaar = () => {
+    const problem = aadhaarCopyFileError(aadhaarCopy);
+    setAadhaarCopyError(problem);
+    if (problem) return;
+    goTo(stage + 1);
+  };
 
   const skipAadhaar = () => {
+    if (aadhaarCopyFileError(aadhaarCopy)) {
+      setAadhaarCopyError(aadhaarCopyFileError(aadhaarCopy));
+      return;
+    }
     setAadhaarSkipped(true);
     leaveAadhaar();
+  };
+
+  const chooseAadhaarCopy = (event) => {
+    const file = (event.target.files && event.target.files[0]) || null;
+    setAadhaarCopy(file);
+    setAadhaarCopyError(file ? aadhaarCopyFileError(file) : null);
   };
 
   const next = async () => {
@@ -290,6 +311,10 @@ function AddEmployee() {
       setErrors(found);
       return;
     }
+    if (aadhaarCopyFileError(aadhaarCopy)) {
+      setError("The Aadhaar copy is compulsory. Go back to the Aadhaar step and choose it.");
+      return;
+    }
     setBusy(true);
     try {
       const payload = buildCreatePayload(form, verification);
@@ -314,6 +339,22 @@ function AddEmployee() {
         status: "success",
         duration: 5000,
       });
+      // The Aadhaar copy, against the ID that now exists. The employee is
+      // already created, so a failure here cannot undo that: it is said
+      // plainly, and the profile shows the copy as missing until it is
+      // uploaded there.
+      try {
+        const up = await HrHelper.uploadAadhaarCopy(res.employee_id, aadhaarCopy);
+        if (!up || (up.code && up.code !== 200)) throw new Error((up && up.msg) || "upload failed");
+      } catch (uploadErr) {
+        toast({
+          title: "Aadhaar copy was not uploaded",
+          description: `Employee ${res.employee_id} was created, but the Aadhaar copy did not upload. Upload it from the employee's profile.`,
+          status: "error",
+          duration: 10000,
+          isClosable: true,
+        });
+      }
       // Straight on to stage 4, against the ID that now exists.
       goTo(stage + 1);
     } catch (err) {
@@ -410,6 +451,26 @@ function AddEmployee() {
                 </Alert>
               ) : null}
 
+              <FormControl isRequired isInvalid={Boolean(aadhaarCopyError)}>
+                <FormLabel fontSize="sm">Aadhaar copy (photo or PDF)</FormLabel>
+                <Input
+                  size="sm"
+                  type="file"
+                  accept={AADHAAR_COPY_ACCEPT}
+                  onChange={chooseAadhaarCopy}
+                  p={1}
+                />
+                {aadhaarCopyError ? (
+                  <FormErrorMessage fontSize="xs">{aadhaarCopyError}</FormErrorMessage>
+                ) : (
+                  <FormHelperText fontSize="xs">
+                    {aadhaarCopy
+                      ? `Chosen: ${aadhaarCopy.name}`
+                      : "Compulsory. JPG, PNG, WEBP or PDF, up to 10 MB. Uploaded when the employee is created."}
+                  </FormHelperText>
+                )}
+              </FormControl>
+
               <Stack direction={{ base: "column", sm: "row" }} spacing={3}>
                 <Button
                   size="sm"
@@ -435,7 +496,7 @@ function AddEmployee() {
               </Stack>
 
               <Text fontSize="xs" color="gray.600">
-                Aadhaar can be completed later if skipped.
+                Verification can be completed later if skipped. The Aadhaar copy cannot be skipped.
               </Text>
             </Stack>
           ) : null}

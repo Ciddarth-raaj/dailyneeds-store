@@ -21,6 +21,7 @@ import {
 } from "../../../components/hr/LifecycleActionModals";
 import { canCorrectJoiningDateHistorically } from "../../../util/joiningDateWindow";
 import AadhaarSection from "../../../components/hr/profile/AadhaarSection";
+import AadhaarCopySection from "../../../components/hr/profile/AadhaarCopySection";
 import PersonalSection from "../../../components/hr/profile/PersonalSection";
 import EmployeePhotoHeader from "../../../components/hr/profile/EmployeePhotoHeader";
 import AttendanceRequiredSection from "../../../components/hr/profile/AttendanceRequiredSection";
@@ -819,6 +820,14 @@ function EmployeeProfile() {
             aadhaarOutcome={aadhaarOutcome}
             canVerify={canVerifyExistingAadhaar(actor)}
             onVerify={() => setAadhaarOpen(true)}
+          />
+
+          {/* ============================ 1b. Aadhaar Copy (compulsory) ==== */}
+          <AadhaarCopySection
+            employeeId={id}
+            canUpload={canEdit && Boolean(employee)}
+            canView={mayViewSensitive}
+            toast={toast}
           />
 
           {/* ================================ 2. Personal Details ==== */}

@@ -314,6 +314,34 @@ const hr = {
         .catch(reject);
     }),
 
+  /* ---------------------------------------------- the Aadhaar copy (scan) */
+
+  /** GET /hr/employee/:id/aadhaar-copy — view_employees. `{ on_file, uploaded_at }`. */
+  getAadhaarCopy: (employeeId) =>
+    new Promise((resolve, reject) => {
+      API.get(`/hr/employee/${employeeId}/aadhaar-copy`)
+        .then((res) => resolve(res.data))
+        .catch(reject);
+    }),
+
+  /** GET /hr/employee/:id/aadhaar-copy/url — view_employee_sensitive. A 5-minute signed link. */
+  getAadhaarCopyUrl: (employeeId) =>
+    new Promise((resolve, reject) => {
+      API.get(`/hr/employee/${employeeId}/aadhaar-copy/url`)
+        .then((res) => resolve(res.data))
+        .catch(reject);
+    }),
+
+  /** POST /hr/employee/:id/aadhaar-copy — employee_create OR employee_edit. Multipart `file`. */
+  uploadAadhaarCopy: (employeeId, file) =>
+    new Promise((resolve, reject) => {
+      const formData = new FormData();
+      formData.append("file", file, file.name);
+      API.post(`/hr/employee/${employeeId}/aadhaar-copy`, formData)
+        .then((res) => resolve(res.data))
+        .catch(reject);
+    }),
+
   /** GET /hr/employee/:id/aadhaar — view_employee_aadhaar. VERIFIED or PENDING; never the number. */
   getAadhaarStatus: (employeeId) =>
     new Promise((resolve, reject) => {

@@ -40,6 +40,7 @@ const BACKEND_ROUTES = path.join(ROOT, "..", "dailyneeds-store-backend", "routes
 const BACKEND_ROUTERS = [
   path.join(BACKEND_ROUTES, "employee_master.js"),
   path.join(BACKEND_ROUTES, "employee_aadhaar_verification.js"),
+  path.join(BACKEND_ROUTES, "employee_aadhaar_copy.js"),
 ];
 const backendAvailable = BACKEND_ROUTERS.every((f) => fs.existsSync(f));
 
@@ -225,9 +226,9 @@ test("an inactive duplicate is offered as a Rejoin", () => {
   assert.match(add, /Rejoin this employee/);
 });
 
-test("Skip for now is a real choice, and Aadhaar is not required to create", () => {
+test("Skip for now is a real choice for VERIFICATION; the Aadhaar copy is compulsory", () => {
   assert.match(add, /Skip for now/);
-  assert.match(add, /Aadhaar can be completed later if skipped/);
+  assert.match(add, /Verification can be completed later if skipped\. The Aadhaar copy cannot be skipped\./);
   // The required-fields gate is name and joining date. Nothing Aadhaar.
   assert.match(add, /const required = form\.employee_name\.trim\(\) && form\.date_of_joining/);
 });
@@ -241,15 +242,16 @@ test("Skip for now is a real choice, and Aadhaar is not required to create", () 
 test("STAGE 1 IS A DECISION, AND THE DECISION IS WHAT MOVES THE MANAGER ON", () => {
   const code = codeOf(add);
 
-  // Both answers advance by themselves.
-  assert.match(code, /const leaveAadhaar = \(\) => goTo\(stage \+ 1\)/);
-  assert.match(code, /const skipAadhaar = \(\) => \{[\s\S]{0,120}setAadhaarSkipped\(true\);[\s\S]{0,80}leaveAadhaar\(\)/);
+  // Both answers advance by themselves - once the compulsory Aadhaar copy
+  // has been chosen.
+  assert.match(code, /const leaveAadhaar = \(\) => \{[\s\S]{0,200}aadhaarCopyFileError\(aadhaarCopy\)[\s\S]{0,120}goTo\(stage \+ 1\)/);
+  assert.match(code, /const skipAadhaar = \(\) => \{[\s\S]{0,250}setAadhaarSkipped\(true\);[\s\S]{0,80}leaveAadhaar\(\)/);
   assert.match(code, /applyVerifiedDemographics\(f, decision\)\);[\s\S]{0,200}leaveAadhaar\(\)/);
 
   // So stage 1 offers no generic Next of its own.
   assert.match(code, /stageKey === "aadhaar" \? null : \(/);
 
-  // Skipping still means Aadhaar Pending, and is still never required.
+  // Skipping still means Aadhaar Pending; VERIFICATION is never required.
   assert.match(add, /Aadhaar Pending/);
   assert.ok(!/isDisabled=\{!verification/.test(code), "Aadhaar must not gate anything");
 });
