@@ -284,7 +284,7 @@ function AddEmployee() {
     if (verifiedNow) return null;
     return aadhaarCopy
       ? null
-      : "Aadhaar is compulsory: take the photo of the Aadhaar, then scan its QR.";
+      : "Aadhaar is compulsory: scan its QR - or, if the QR cannot be read, take a photo of the Aadhaar.";
   };
 
   const leaveAadhaar = (verifiedNow = verification) => {
@@ -515,7 +515,7 @@ function AddEmployee() {
                     setAadhaarOpen(true);
                   }}
                 >
-                  {verification || aadhaarCopy ? "Redo Aadhaar" : "Start - photo of the Aadhaar"}
+                  {verification || aadhaarCopy ? "Redo Aadhaar" : "Start - scan the Aadhaar QR"}
                 </Button>
                 {verification || aadhaarCopy ? (
                   <Button size="sm" variant="outline" onClick={() => leaveAadhaar()}>
@@ -525,9 +525,9 @@ function AddEmployee() {
               </Stack>
 
               <Text fontSize="xs" color="gray.600">
-                Aadhaar is compulsory. Step 1: a photo of the Aadhaar (kept as the Aadhaar copy; the number and details
-                are read from it). Step 2: scan its QR to verify it. If the QR cannot be read, continue - the Aadhaar
-                stays Pending until HR approves it.
+                Aadhaar is compulsory. Scan its QR and type the 12-digit number to verify it. If the QR cannot be read,
+                take a photo of the Aadhaar instead (kept as the Aadhaar copy, details filled in from it) - the Aadhaar
+                then stays Pending until HR approves it.
               </Text>
             </Stack>
           ) : null}
