@@ -21,37 +21,36 @@ import { aadhaarOutcome } from "../../util/hrStatus";
 import AadhaarQrScanner from "./AadhaarQrScanner";
 import { imageFromFile, preloadDecoders } from "../../util/qrDecode";
 import { toJpegFile } from "../../util/aadhaarImageRead";
+import { aadhaarQrLast4 } from "../../util/aadhaarQrLast4";
 import { formatAadhaar } from "../../util/aadhaarOcr";
 import { parseAadhaarText, mergeAadhaarFields } from "../../util/aadhaarOcrFields";
 import { aadhaarCopyFileError } from "../../util/aadhaarCopy";
 
 /**
- * AADHAAR IN TWO STEPS - used from Add Employee and from the profile.
+ * AADHAAR - QR FIRST, the photo only when the QR cannot be read. Used from
+ * Add Employee and from the profile.
  *
- *   1. PHOTO OF THE AADHAAR (the card, or the letter / xerox page; a card's
- *      back side may be added for the address). The server checks it IS an
- *      Aadhaar, and it becomes the employee's Aadhaar copy. The server's OCR
- *      (handed back with that check - none runs on the phone) fills the
- *      Aadhaar number and the name, date of birth, gender, parent and
- *      address. If the photo shows a readable QR too, step 2 is done from it.
+ *   1. SCAN THE QR (a close-up photo, an upload, or the camera).
+ *   2. TYPE THE 12-DIGIT NUMBER. The QR carries only the last four digits,
+ *      and the full number is what stops one person becoming two employees;
+ *      the screen says which four it must end in. The server then checks
+ *      UIDAI's signature and those digits, HR confirms the QR's photo is the
+ *      person in front of them, and the Aadhaar is VERIFIED - with UIDAI's
+ *      own details. No photo of the card is needed.
  *
- *   2. THE QR (a close-up photo, an upload, or the camera).
- *        reads  -> the server checks UIDAI's signature and that the QR's
- *                  last four match the number. HR confirms the QR's photo is
- *                  the person in front of them. VERIFIED, and the details
- *                  are UIDAI's own.
- *        doesn't -> "QR not readable - continue": the details read off the
- *                  photo are PRE-FILLED for HR to check, and the Aadhaar
- *                  stays PENDING until HR checks the original and approves
- *                  it manually (a separate, permission-gated action).
+ *   QR NOT READABLE -> PHOTO OF THE AADHAAR (card front or the letter /
+ *      xerox page; a card's back side may be added). The server checks it is
+ *      an Aadhaar, it is kept as the Aadhaar copy, and the server's OCR fills
+ *      the number and the name, date of birth, gender, parent and address
+ *      for HR to check. The Aadhaar stays PENDING until HR checks the
+ *      original and approves it. (If that photo shows a readable QR after
+ *      all, it is verified from it.)
  *
  * The caller is told which: `onVerified(decision, outcome, { copyFile,
- * copyLast4 })` or `onPending({ copyFile, copyLast4, fields })`. Either way
- * the step-1 photo is the Aadhaar copy, so the "compulsory" rule is met.
+ * copyLast4 })` or `onPending({ copyFile, copyLast4, fields })`.
  *
  * `employeeId` decides the QR endpoint: absent, the onboarding one; present,
  * the existing-employee one (`verify_employee_aadhaar` + branch scope).
- * DigiLocker is not offered.
  *
  * WHAT NEVER LEAVES THIS COMPONENT: the Aadhaar number is held in local state
  * only long enough to POST it. It is never logged, stored or put in a URL, and
@@ -59,7 +58,9 @@ import { aadhaarCopyFileError } from "../../util/aadhaarCopy";
  * and the details are.
  */
 function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeName, employeeId = null }) {
-  const [step, setStep] = useState("photo"); // photo -> qr -> qrconfirm -> outcome
+  const [step, setStep] = useState("qr"); // qr -> number -> qrconfirm -> outcome; or qr -> photo (Pending)
+  const [qrText, setQrText] = useState(null); // the QR scanned in step 1
+  const [qrLast4, setQrLast4] = useState(null); // its last four, when readable here
   const [aadhaar, setAadhaar] = useState("");
   const [consent, setConsent] = useState(false);
   const [copy, setCopy] = useState(null); // { file, last4 } once the server has accepted it
@@ -80,7 +81,9 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
   const backGallery = useRef(null);
 
   const reset = () => {
-    setStep("photo");
+    setStep("qr");
+    setQrText(null);
+    setQrLast4(null);
     setAadhaar("");
     setConsent(false);
     setCopy(null);
@@ -198,7 +201,6 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
         : await HrHelper.verifyAadhaarQr(payload);
       if (failed(res)) {
         setError(res.msg || "The Aadhaar QR could not be verified.");
-        setStep("qr");
         return;
       }
       setDecision(res);
@@ -213,7 +215,34 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
     }
   };
 
-  /** From step 1 to step 2 - or straight to the check, when the photo held the QR. */
+  /** STEP 1 done: a QR was read. Step 2 asks for the number it belongs to. */
+  const qrRead = async (text) => {
+    setError(null);
+    setNotice(null);
+    setQrText(text);
+    setStep("number");
+    setQrLast4(await aadhaarQrLast4(text));
+  };
+
+  /** STEP 2: the number, then the server's check of the QR. */
+  const verifyScanned = () => {
+    setError(null);
+    if (!consent) {
+      setError("The employee's consent is required before an Aadhaar can be recorded.");
+      return;
+    }
+    if (!/^\d{12}$/.test(typedDigits())) {
+      setError("Type the 12-digit Aadhaar number printed on the card.");
+      return;
+    }
+    if (qrLast4 && typedDigits().slice(-4) !== qrLast4) {
+      setError(`This QR belongs to an Aadhaar ending ${qrLast4}, but the number typed ends ${typedDigits().slice(-4)}.`);
+      return;
+    }
+    verifyQr(qrText);
+  };
+
+  /** The photo held a readable QR after all: verify from it. */
   const next = () => {
     setError(null);
     if (!consent) {
@@ -233,15 +262,20 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
       return;
     }
     setNotice(null);
-    if (photoQr) {
-      verifyQr(photoQr);
-      return;
-    }
-    setStep("qr");
+    verifyQr(photoQr);
   };
 
   /** The QR could not be read: carry on with the photo's details, Pending until HR approves. */
   const continueWithoutQr = () => {
+    setError(null);
+    if (!consent) {
+      setError("The employee's consent is required before an Aadhaar can be recorded.");
+      return;
+    }
+    if (!copy) {
+      setError("Take the photo of the Aadhaar first.");
+      return;
+    }
     const f = fields || {};
     const pending = {
       copyFile: copy && copy.file,
@@ -270,6 +304,22 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
       </Text>
     ) : null;
 
+  /** The ONE input that holds the number - used by step 2 and by the photo fallback. */
+  const numberField = (help) => (
+    <FormControl>
+      <FormLabel fontSize="sm">Aadhaar number</FormLabel>
+      <Input
+        value={aadhaar}
+        onChange={(e) => setAadhaar(e.target.value)}
+        placeholder="12 digits"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={14}
+      />
+      <FormHelperText>{help} It is encrypted and never shown again - only the last four digits.</FormHelperText>
+    </FormControl>
+  );
+
   const body = (
     <Stack spacing={4}>
       {error ? (
@@ -285,22 +335,25 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
         </Alert>
       ) : null}
 
+      {step === "qr" || step === "number" || step === "photo" ? (
+        <Checkbox isChecked={consent} onChange={(e) => setConsent(e.target.checked)}>
+          <Text fontSize="sm">
+            {employeeName ? `${employeeName} has` : "The employee has"} consented to this Aadhaar being recorded and
+            verified for employment.
+          </Text>
+        </Checkbox>
+      ) : null}
+
       {step === "photo" ? (
         <>
-          <Checkbox isChecked={consent} onChange={(e) => setConsent(e.target.checked)}>
-            <Text fontSize="sm">
-              {employeeName ? `${employeeName} has` : "The employee has"} consented to this Aadhaar being recorded and
-              verified for employment.
-            </Text>
-          </Checkbox>
-
           <Box borderWidth="1px" borderRadius="md" p={3}>
             <Text fontSize="sm" fontWeight="semibold">
-              Step 1 - Photo of the Aadhaar
+              Photo of the Aadhaar (the QR could not be read)
             </Text>
             <Text fontSize="xs" color="gray.600" mb={2}>
               The card&apos;s front, or the whole Aadhaar letter / xerox page - straight on, in good light. It is checked
-              to be an Aadhaar and kept as the Aadhaar copy.
+              to be an Aadhaar and kept as the Aadhaar copy; the number and details are read from it. The Aadhaar stays
+              Pending until HR checks the original and approves it.
             </Text>
             <Stack direction={{ base: "column", sm: "row" }} spacing={2}>
               <Button
@@ -362,24 +415,11 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
 
           {copy ? (
             <>
-              <FormControl>
-                <FormLabel fontSize="sm">Aadhaar number</FormLabel>
-                <Input
-                  value={aadhaar}
-                  onChange={(e) => setAadhaar(e.target.value)}
-                  placeholder="12 digits"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  maxLength={14}
-                />
-                <FormHelperText>
-                  Read from the photo - check it against the Aadhaar, or type it. It is encrypted and never shown again.
-                </FormHelperText>
-              </FormControl>
+              {numberField("Read from the photo - check it against the Aadhaar, or type it.")}
               {f.name || f.dob || f.gender || f.address ? (
                 <Box bg="gray.50" borderRadius="md" p={2}>
                   <Text fontSize="xs" fontWeight="semibold" mb={1}>
-                    Read from the photo (used only if the QR cannot be read)
+                    Read from the photo - filled in for you to check
                   </Text>
                   <SimpleGrid columns={1} spacing={0}>
                     {detail("Name", f.name)}
@@ -398,13 +438,30 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
       {step === "qr" ? (
         <>
           <Text fontSize="sm" fontWeight="semibold">
-            Step 2 - Scan the QR
+            Step 1 - Scan the QR on the Aadhaar
           </Text>
-          <AadhaarQrScanner onDecoded={(qr) => verifyQr(qr)} isBusy={busy} />
+          <AadhaarQrScanner onDecoded={qrRead} isBusy={busy} />
           <Text fontSize="xs" color="gray.600">
-            If the QR cannot be read, continue without it: the details read from the photo are filled in for you to
-            check, and the Aadhaar stays Pending until HR checks the original and approves it.
+            QR will not read? Use &quot;Take a photo instead&quot;: the Aadhaar photo is kept as the copy, its details are
+            filled in for you, and the Aadhaar stays Pending until HR approves it.
           </Text>
+        </>
+      ) : null}
+
+      {step === "number" ? (
+        <>
+          <Alert status="success" fontSize="sm">
+            <AlertIcon />
+            QR read{qrLast4 ? ` - Aadhaar ending ${qrLast4}` : ""}.
+          </Alert>
+          <Text fontSize="sm" fontWeight="semibold">
+            Step 2 - The 12-digit Aadhaar number
+          </Text>
+          {numberField(
+            qrLast4
+              ? `The QR has only the last four digits - type all 12, ending ${qrLast4}.`
+              : "The QR has only the last four digits - type all 12 from the card."
+          )}
         </>
       ) : null}
 
@@ -476,19 +533,35 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
       <Button variant="ghost" mr={3} onClick={close} size="sm">
         Cancel
       </Button>
-      {step === "photo" ? (
-        <Button colorScheme="purple" size="sm" isLoading={busy} onClick={next} isDisabled={!copy}>
-          {photoQr ? "Verify with the QR in the photo" : "Next: scan the QR"}
+      {step === "qr" ? (
+        <Button colorScheme="purple" variant="outline" size="sm" onClick={() => setStep("photo")} isDisabled={busy}>
+          QR not readable - take a photo instead
         </Button>
       ) : null}
-      {step === "qr" ? (
+      {step === "number" ? (
         <>
-          <Button variant="ghost" size="sm" mr={2} onClick={() => setStep("photo")} isDisabled={busy}>
-            Back
+          <Button variant="ghost" size="sm" mr={2} onClick={() => setStep("qr")} isDisabled={busy}>
+            Scan again
           </Button>
-          <Button colorScheme="purple" variant="outline" size="sm" onClick={continueWithoutQr} isDisabled={busy}>
-            QR not readable - continue
+          <Button colorScheme="purple" size="sm" isLoading={busy} onClick={verifyScanned}>
+            Verify
           </Button>
+        </>
+      ) : null}
+      {step === "photo" ? (
+        <>
+          <Button variant="ghost" size="sm" mr={2} onClick={() => setStep("qr")} isDisabled={busy}>
+            Back to QR
+          </Button>
+          {photoQr ? (
+            <Button colorScheme="purple" size="sm" isLoading={busy} onClick={next} isDisabled={!copy}>
+              Verify with the QR in the photo
+            </Button>
+          ) : (
+            <Button colorScheme="purple" size="sm" isLoading={busy} onClick={continueWithoutQr} isDisabled={!copy}>
+              Continue - Aadhaar Pending
+            </Button>
+          )}
         </>
       ) : null}
       {step === "qrconfirm" ? (

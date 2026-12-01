@@ -227,10 +227,10 @@ test("an inactive duplicate is offered as a Rejoin", () => {
   assert.match(add, /Rejoin this employee/);
 });
 
-test("Aadhaar is compulsory, in TWO STEPS: the photo (the Aadhaar copy), then the QR", () => {
-  // Step 1's photo is always the Aadhaar copy, so with or without the QR the
-  // requirement is met; without it the Aadhaar is Pending until HR approves.
-  assert.match(add, /Aadhaar is compulsory: take the photo of the Aadhaar, then scan its QR\./);
+test("Aadhaar is compulsory: the QR FIRST, the photo (the Aadhaar copy) only when the QR cannot be read", () => {
+  // Verified by the QR needs no photo; without it, the photo is the Aadhaar
+  // copy and the Aadhaar is Pending until HR approves.
+  assert.match(add, /Aadhaar is compulsory: scan its QR - or, if the QR cannot be read, take a photo of the Aadhaar\./);
   assert.match(add, /if \(verifiedNow\) return null;/);
   assert.match(add, /onPending=\{aadhaarPending\}/);
   assert.match(add, /const aadhaarPending = \(\{ copyFile, copyLast4, fields \}\) => \{[\s\S]{0,300}setAadhaarSkipped\(true\);[\s\S]{0,200}setAadhaarCopy\(copyFile/);
@@ -243,7 +243,11 @@ test("Aadhaar is compulsory, in TWO STEPS: the photo (the Aadhaar copy), then th
   assert.match(modal, /HrHelper\.checkAadhaarCopy\(jpeg\)[\s\S]{0,600}setCopy\(\{ file: jpeg, last4/);
   // The phone's CAMERA must open, not only the gallery: `capture` on its own input.
   assert.match(modal, /accept="image\/\*" capture="environment"/);
-  assert.match(modal, /QR not readable - continue/);
+  assert.match(modal, /const \[step, setStep\] = useState\("qr"\)/, "the dialog opens on the QR");
+  assert.match(modal, /QR not readable - take a photo instead/);
+  assert.match(modal, /Continue - Aadhaar Pending/);
+  // The QR has only the last four digits; the typed number must end in them.
+  assert.match(modal, /typedDigits\(\)\.slice\(-4\) !== qrLast4/);
 });
 
 /**
