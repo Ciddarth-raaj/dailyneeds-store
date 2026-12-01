@@ -1,17 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { Alert, AlertIcon, Badge, Button, Stack, Text } from "@chakra-ui/react";
 import { SectionCard } from "./SectionCard";
-import { buildJobApplication } from "../../../util/jobApplicationForm";
-import { drawForm } from "../../../util/jobApplicationPdf";
+import { buildEmployeeRegistration } from "../../../util/employeeRegistrationForm";
+import { drawForm } from "../../../util/employeeRegistrationPdf";
 import HrHelper from "../../../helper/hr";
 
 /**
- * THE JOB APPLICATION FORM - the company's paper form, filled from the
- * employee master and downloaded as a PDF (`util/jobApplicationPdf.js`).
- * No more filling it by hand. Expected Salary, Salary Details and both
- * signatures stay blank.
+ * THE EMPLOYEE REGISTRATION FORM - the company's form, filled from the
+ * employee master and downloaded as a PDF (`util/employeeRegistrationPdf.js`).
+ * No more filling it by hand. Salary Details and both signatures stay blank.
  *
- * Offered only when the record is complete (`util/jobApplicationForm.js`
+ * Offered only when the record is complete (`util/employeeRegistrationForm.js`
  * decides); otherwise the card lists what is missing.
  */
 const todayIso = () => {
@@ -19,7 +18,7 @@ const todayIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-function JobApplicationFormSection({ employee, placement, employeeId, aadhaarLast4 = null }) {
+function EmployeeRegistrationFormSection({ employee, placement, employeeId, aadhaarLast4 = null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   // Not verified yet: the Aadhaar copy's last four (checked when it was uploaded).
@@ -36,7 +35,7 @@ function JobApplicationFormSection({ employee, placement, employeeId, aadhaarLas
       cancelled = true;
     };
   }, [employeeId, aadhaarLast4]);
-  const { ready, missing, values } = buildJobApplication(employee || {}, placement || {}, todayIso(), {
+  const { ready, missing, values } = buildEmployeeRegistration(employee || {}, placement || {}, todayIso(), {
     aadhaarLast4: aadhaarLast4 || copyLast4,
   });
 
@@ -46,7 +45,7 @@ function JobApplicationFormSection({ employee, placement, employeeId, aadhaarLas
     try {
       const doc = await drawForm(values);
       const name = (values.full_name || "employee").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      doc.save(`Job-Application-${values.registration_no}-${name}.pdf`);
+      doc.save(`Employee-Registration-${values.registration_no}-${name}.pdf`);
     } catch (err) {
       setError((err && err.message) || "The form could not be created.");
     } finally {
@@ -56,15 +55,14 @@ function JobApplicationFormSection({ employee, placement, employeeId, aadhaarLas
 
   return (
     <SectionCard
-      title="Job Application Form"
-      subtitle="The company's job application form, filled from this employee's record."
+      title="Employee Registration Form"
+      subtitle="The company's employee registration form, filled from this employee's record."
       badge={<Badge colorScheme={ready ? "green" : "orange"}>{ready ? "Ready" : "Incomplete"}</Badge>}
     >
       <Stack spacing={3} fontSize="sm">
         {ready ? (
           <Text color="gray.600">
-            Every detail the form needs is recorded. Expected Salary, Salary Details and the signatures are left blank to
-            fill by hand.
+            Every detail the form needs is recorded. Salary Details and the signatures are left blank to fill by hand.
           </Text>
         ) : (
           <Alert status="warning" fontSize="sm">
@@ -95,4 +93,4 @@ function JobApplicationFormSection({ employee, placement, employeeId, aadhaarLas
   );
 }
 
-export default JobApplicationFormSection;
+export default EmployeeRegistrationFormSection;

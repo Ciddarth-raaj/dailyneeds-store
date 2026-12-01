@@ -1,17 +1,17 @@
 const { toIsoDate } = require("./joiningDate");
 
 /**
- * THE JOB APPLICATION FORM, FILLED FROM THE EMPLOYEE MASTER.
+ * THE EMPLOYEE REGISTRATION FORM, FILLED FROM THE EMPLOYEE MASTER.
  *
- * The company's job application form, generated from the employee's record -
+ * The company's employee registration form, generated from the employee's record -
  * no more filling it by hand. This module decides WHAT goes on it and
- * whether it is ready; the PDF is drawn by `util/jobApplicationPdf.js`.
+ * whether it is ready; the PDF is drawn by `util/employeeRegistrationPdf.js`.
  *
  * READY ONLY WHEN COMPLETE. The download is offered once every required
  * detail is recorded; until then the screen lists what is missing.
  *
- * Left blank on purpose, for a hand or a later decision: Expected Salary,
- * Salary Details, and both signatures. Introducer's name and details print
+ * Left blank on purpose, for a hand or a later decision: Salary Details and
+ * both signatures. Introducer's name and details print
  * when the old record holds them; how they are captured is still to be
  * decided, so they are not required.
  */
@@ -33,7 +33,7 @@ const ddmmyyyy = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
  * the profile itself shows. `today` is YYYY-MM-DD (for the age).
  * `aadhaarLast4` is the verified Aadhaar's, or the Aadhaar copy's.
  */
-function buildJobApplication(employee = {}, placement = {}, today, { aadhaarLast4 = null } = {}) {
+function buildEmployeeRegistration(employee = {}, placement = {}, today, { aadhaarLast4 = null } = {}) {
   const e = employee || {};
   const dob = toIsoDate(e.dob);
   const doj = toIsoDate(placement.date_of_joining || e.date_of_joining);
@@ -64,7 +64,6 @@ function buildJobApplication(employee = {}, placement = {}, today, { aadhaarLast
     introducer_name: text(e.introducer_name),
     introducer_details: text(e.introducer_details),
     previous_experience: text(e.previous_experience),
-    expected_salary: "",
     photo: /^data:image\//.test(text(e.employee_image)) ? text(e.employee_image) : "",
     registration_no: text(e.employee_id),
     date_of_joining: ddmmyyyy(doj),
@@ -97,4 +96,4 @@ function buildJobApplication(employee = {}, placement = {}, today, { aadhaarLast
   return { ready: missing.length === 0, missing, values };
 }
 
-module.exports = { buildJobApplication };
+module.exports = { buildEmployeeRegistration };

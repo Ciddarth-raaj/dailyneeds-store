@@ -37,7 +37,7 @@ import StatutorySection from "../../../components/hr/profile/StatutorySection";
 import PayrollSection from "../../../components/hr/profile/PayrollSection";
 import PayrollEligibleSection from "../../../components/hr/profile/PayrollEligibleSection";
 import DocumentsSection from "../../../components/hr/profile/DocumentsSection";
-import JobApplicationFormSection from "../../../components/hr/profile/JobApplicationFormSection";
+import EmployeeRegistrationFormSection from "../../../components/hr/profile/EmployeeRegistrationFormSection";
 import BankDetailsEditor from "../../../components/hr/profile/BankDetailsEditor";
 import usePermissions from "../../../customHooks/usePermissions";
 import useEmployeeOutlets from "../../../customHooks/useEmployeeOutlets";
@@ -994,8 +994,8 @@ function EmployeeProfile() {
           {/* ======================================= 8. Documents ==== */}
           <DocumentsSection employeeId={identity.employee_id} canView={mayViewDocuments} />
 
-          {/* ============================== 9. Job Application Form ==== */}
-          <JobApplicationFormSection
+          {/* ========================= 9. Employee Registration Form ==== */}
+          <EmployeeRegistrationFormSection
             employee={employee || {}}
             placement={currentPlacement(employee || {}, lifecycle || {})}
             employeeId={identity.employee_id}

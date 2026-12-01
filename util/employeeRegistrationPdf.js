@@ -1,12 +1,12 @@
 /**
- * DRAWS THE JOB APPLICATION FORM as a PDF (jsPDF) - browser only.
+ * DRAWS THE EMPLOYEE REGISTRATION FORM as a PDF (jsPDF) - browser only.
  *
  * The company's form, laid out afresh rather than printed over the old scan:
  * the same sections and declaration, real text throughout (sharp at any
  * zoom, and long addresses wrap instead of being squeezed onto one rule),
  * and the office section also carries designation and branch. What goes on
- * it is `util/jobApplicationForm.js`; blanks are left as ruled lines to be
- * written by hand (Expected Salary, Salary Details, the signatures).
+ * it is `util/employeeRegistrationForm.js`; blanks are left as ruled lines to be
+ * written by hand (Salary Details, the signatures).
  */
 const COMPANY = "Daily Needs";
 const A4 = { w: 595.28, h: 841.89 };
@@ -96,7 +96,7 @@ async function drawForm(v) {
   doc.text(COMPANY, M, M + 14);
   doc.setFontSize(13);
   doc.setTextColor(...INK);
-  doc.text("JOB APPLICATION FORM", A4.w - M, M + 14, { align: "right" });
+  doc.text("EMPLOYEE REGISTRATION FORM", A4.w - M, M + 14, { align: "right" });
   doc.setDrawColor(...ACCENT);
   doc.setLineWidth(1.5);
   doc.line(M, M + 24, A4.w - M, M + 24);
@@ -151,10 +151,9 @@ async function drawForm(v) {
   y = field(doc, "Previous experience", v.previous_experience, M, y, W, { labelW: 150, minLines: 2 });
 
   // ------------------------------------------------------------ reference
-  y = sectionTitle(doc, "Reference & salary", y + 2);
+  y = sectionTitle(doc, "Reference", y + 2);
   y = field(doc, "Introducer's name", v.introducer_name, M, y + 6, W, { labelW: 150 });
   y = field(doc, "Introducer's details", v.introducer_details, M, y, W, { labelW: 150 });
-  y = field(doc, "Expected salary", v.expected_salary, M, y, W, { labelW: 150 });
 
   // ---------------------------------------------------------- declaration
   y += 6;
