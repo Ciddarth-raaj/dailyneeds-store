@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, AlertIcon, Badge, Button, Input, Spinner, Stack, Text } from "@chakra-ui/react";
-import { SectionCard } from "./SectionCard";
+import { Badge, Box, Button, Input, Spinner, Stack, Text } from "@chakra-ui/react";
 import HrHelper from "../../../helper/hr";
 import { ACCEPT, aadhaarCopyFileError } from "../../../util/aadhaarCopy";
 import { displayDate } from "../../../util/displayDate";
 
 /**
- * THE AADHAAR COPY - a scan or photo of the Aadhaar card.
+ * THE AADHAAR COPY - a scan or photo of the Aadhaar card. A row INSIDE the
+ * Aadhaar card on the profile (`AadhaarSection`), not a card of its own.
  *
  * AADHAAR IS COMPULSORY IN ANY ONE OF THREE WAYS: verified by QR scan,
  * verified through DigiLocker, or this copy. So a missing copy is shown in
@@ -104,42 +104,40 @@ function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVeri
     );
 
   return (
-    <SectionCard
-      title="Aadhaar Copy"
-      subtitle="A scan or photo of the Aadhaar card. Compulsory unless the Aadhaar is verified by its QR."
-      badge={badge}
-    >
-      <Stack spacing={3} fontSize="sm">
-        {state === "loading" ? (
-          <Spinner size="sm" />
-        ) : state === "denied" ? (
-          <Text color="gray.600">Aadhaar copy status is not available with your access.</Text>
-        ) : state === "error" ? (
-          <Alert status="warning" fontSize="sm">
-            <AlertIcon />
-            The Aadhaar copy status could not be loaded.
-          </Alert>
-        ) : onFile ? (
-          <Text>
-            Uploaded on <strong>{displayDate(String(copy.uploaded_at || "").slice(0, 10))}</strong>.
+    <Box borderTopWidth="1px" pt={3}>
+      <Stack direction={{ base: "column", md: "row" }} spacing={3} align={{ base: "flex-start", md: "center" }}>
+        <Stack direction="row" spacing={2} align="center" minW="180px">
+          <Text fontSize="sm" fontWeight="semibold">
+            Aadhaar copy
           </Text>
-        ) : aadhaarVerified ? (
-          <Text color="gray.600">Not uploaded. Not required - the Aadhaar is verified.</Text>
-        ) : (
-          <Alert status="error" fontSize="sm">
-            <AlertIcon />
-            Aadhaar is not verified and no copy is on file. One is compulsory - verify the Aadhaar by its QR
-            (Verify now), or upload a JPG or PNG photo of the Aadhaar card.
-          </Alert>
-        )}
-
-        {error ? (
-          <Text color="red.600" fontSize="xs">
-            {error}
-          </Text>
-        ) : null}
-
-        <Stack direction="row" spacing={3}>
+          {badge}
+        </Stack>
+        <Box flex="1" fontSize="sm">
+          {state === "loading" ? (
+            <Spinner size="sm" />
+          ) : state === "denied" ? (
+            <Text color="gray.600">Not available with your access.</Text>
+          ) : state === "error" ? (
+            <Text color="orange.600">The Aadhaar copy status could not be loaded.</Text>
+          ) : onFile ? (
+            <Text>
+              Uploaded on <strong>{displayDate(String(copy.uploaded_at || "").slice(0, 10))}</strong>
+              {copy.aadhaar_last4 ? `, ending ${copy.aadhaar_last4}` : ""}.
+            </Text>
+          ) : aadhaarVerified ? (
+            <Text color="gray.600">Not uploaded - not required, the Aadhaar is verified.</Text>
+          ) : (
+            <Text color="red.600" fontWeight="semibold">
+              Missing. Use Verify now (photo of the Aadhaar, then its QR), or upload a photo of the Aadhaar.
+            </Text>
+          )}
+          {error ? (
+            <Text color="red.600" fontSize="xs" mt={1}>
+              {error}
+            </Text>
+          ) : null}
+        </Box>
+        <Stack direction="row" spacing={2}>
           {onFile && canView ? (
             <Button size="sm" variant="outline" onClick={view}>
               View copy
@@ -147,21 +145,21 @@ function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVeri
           ) : null}
           {canUpload && state === "ok" ? (
             <>
-              <Button size="sm" colorScheme={onFile || aadhaarVerified ? "gray" : "purple"} isLoading={busy} loadingText="Checking" onClick={() => input.current && input.current.click()}>
-                {onFile ? "Replace copy" : "Upload Aadhaar copy"}
+              <Button
+                size="sm"
+                variant="ghost"
+                isLoading={busy}
+                loadingText="Checking"
+                onClick={() => input.current && input.current.click()}
+              >
+                {onFile ? "Replace copy" : "Upload copy"}
               </Button>
               <Input ref={input} type="file" accept={ACCEPT} display="none" onChange={upload} />
             </>
           ) : null}
         </Stack>
-        {canUpload && state === "ok" ? (
-          <Text fontSize="xs" color="gray.500">
-            A JPG or PNG photo or scan of the Aadhaar card, up to 10 MB. It is checked to be an Aadhaar card before it is
-            accepted, and stored privately; only people allowed to see sensitive details can open it.
-          </Text>
-        ) : null}
       </Stack>
-    </SectionCard>
+    </Box>
   );
 }
 

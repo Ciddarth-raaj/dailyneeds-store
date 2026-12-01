@@ -39,13 +39,13 @@ const METHOD_TEXT = {
   DIGILOCKER: "Verified through DigiLocker",
 };
 
-function AadhaarSection({ aadhaarOutcome, canVerify, onVerify, allowManualApproval = false, onApprove }) {
+function AadhaarSection({ aadhaarOutcome, canVerify, onVerify, allowManualApproval = false, onApprove, children }) {
   const view = aadhaarSectionView(aadhaarOutcome);
   const data = (aadhaarOutcome && aadhaarOutcome.data) || {};
 
   return (
     <SectionCard
-      title="Aadhaar Verification"
+      title="Aadhaar"
       badge={<Badge colorScheme={view.badge.colorScheme}>{view.badge.label}</Badge>}
     >
       <Stack spacing={3} fontSize="sm">
@@ -95,6 +95,8 @@ function AadhaarSection({ aadhaarOutcome, canVerify, onVerify, allowManualApprov
             ) : null}
           </>
         )}
+        {/* The Aadhaar copy, in the same card. */}
+        {children}
       </Stack>
     </SectionCard>
   );

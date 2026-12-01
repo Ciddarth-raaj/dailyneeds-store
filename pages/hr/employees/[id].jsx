@@ -850,19 +850,19 @@ function EmployeeProfile() {
             onVerify={() => setAadhaarOpen(true)}
             allowManualApproval={mayManuallyApproveAadhaar(actor)}
             onApprove={() => setApproveOpen(true)}
-          />
-
-          {/* ============================ 1b. Aadhaar Copy (compulsory) ==== */}
-          <AadhaarCopySection
-            employeeId={id}
-            canUpload={canEdit && Boolean(employee)}
-            canView={mayViewSensitive}
-            toast={toast}
-            version={copyVersion}
-            aadhaarVerified={
-              String((dataOf(aadhaarOutcome) || {}).aadhaar_status || "").toUpperCase() === "VERIFIED"
-            }
-          />
+          >
+            {/* The Aadhaar copy (compulsory unless verified), in the same card. */}
+            <AadhaarCopySection
+              employeeId={id}
+              canUpload={canEdit && Boolean(employee)}
+              canView={mayViewSensitive}
+              toast={toast}
+              version={copyVersion}
+              aadhaarVerified={
+                String((dataOf(aadhaarOutcome) || {}).aadhaar_status || "").toUpperCase() === "VERIFIED"
+              }
+            />
+          </AadhaarSection>
 
           {/* ================================ 2. Personal Details ==== */}
           <PersonalSection
