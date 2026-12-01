@@ -9,6 +9,8 @@
  * written by hand (Salary Details, the signatures).
  */
 const COMPANY = "Daily Needs";
+/** The app's own logo (as on the login page), 600 x 120. */
+const LOGO = "/assets/dnds-logo.png";
 const A4 = { w: 595.28, h: 841.89 };
 const M = 40; // page margin
 const INK = [25, 25, 35];
@@ -75,6 +77,23 @@ function addressBox(doc, label, value, x, y, w, h) {
   }
 }
 
+/** A same-site image as a data URL, or null if it cannot be loaded. */
+function loadDataUrl(url) {
+  return fetch(url)
+    .then((r) => (r.ok ? r.blob() : null))
+    .then(
+      (blob) =>
+        blob &&
+        new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(blob);
+        })
+    )
+    .catch(() => null);
+}
+
 function imageSize(dataUrl) {
   return new Promise((resolve) => {
     const img = new window.Image();
@@ -90,10 +109,17 @@ async function drawForm(v) {
   const W = A4.w - 2 * M;
 
   // ------------------------------------------------------------- header
+  const logo = await loadDataUrl(LOGO);
+  if (logo) {
+    // 600 x 120 -> 150 x 30 points, sitting on the header rule.
+    doc.addImage(logo, "PNG", M - 4, M - 10, 150, 30);
+  } else {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.setTextColor(...ACCENT);
+    doc.text(COMPANY, M, M + 14);
+  }
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
-  doc.setTextColor(...ACCENT);
-  doc.text(COMPANY, M, M + 14);
   doc.setFontSize(13);
   doc.setTextColor(...INK);
   doc.text("EMPLOYEE REGISTRATION FORM", A4.w - M, M + 14, { align: "right" });
