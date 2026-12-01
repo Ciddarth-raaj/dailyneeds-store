@@ -90,7 +90,7 @@ function CustomContainer({
               <p className={styles.subheading}>{subtitle}</p>
             ) : null}
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 12, minWidth: 0 }}>
             {rightSection}
 
             {toggleChildren && (

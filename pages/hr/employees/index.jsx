@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   Button,
   ButtonGroup,
+  Flex,
   Input,
   Select,
   SimpleGrid,
@@ -310,7 +311,7 @@ function HrEmployeeList() {
         title="Employees"
         filledHeader
         rightSection={
-          <Stack direction="row" spacing={3} align="center">
+          <Flex wrap="wrap" gap={3} align="center">
             {/* Card / List. Not a setting buried somewhere - the two views
                 serve two different tasks, so the switch sits on both. */}
             <ButtonGroup size="sm" isAttached variant="outline">
@@ -362,7 +363,7 @@ function HrEmployeeList() {
                 </Button>
               </Link>
             ) : null}
-          </Stack>
+          </Flex>
         }
       >
         {!canView ? (
