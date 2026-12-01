@@ -197,6 +197,11 @@ function AddEmployee() {
   // then uploaded against the new Employee ID.
   const [aadhaarCopy, setAadhaarCopy] = useState(null);
   const [aadhaarCopyError, setAadhaarCopyError] = useState(null);
+  // The SERVER checks the chosen file IS an Aadhaar card before it is kept
+  // here: the employee does not exist yet, and a copy refused after the
+  // create would leave them with no Aadhaar at all.
+  const [aadhaarCopyChecking, setAadhaarCopyChecking] = useState(false);
+  const [aadhaarCopyLast4, setAadhaarCopyLast4] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   // The create's result. Set at the end of stage 3; stage 4 runs against
@@ -268,9 +273,19 @@ function AddEmployee() {
    * the same click is not readable yet, so it is passed in rather than read.
    */
   const aadhaarProblem = (verifiedNow = verification) => {
-    if (verifiedNow) return aadhaarCopy ? aadhaarCopyFileError(aadhaarCopy) : null;
+    if (aadhaarCopyChecking) return "Wait while the Aadhaar copy is checked.";
+    if (
+      verifiedNow &&
+      aadhaarCopy &&
+      aadhaarCopyLast4 &&
+      verifiedNow.aadhaar_last4 &&
+      String(verifiedNow.aadhaar_last4) !== String(aadhaarCopyLast4)
+    ) {
+      return `The Aadhaar copy ends ${aadhaarCopyLast4}, but the verified Aadhaar ends ${verifiedNow.aadhaar_last4}. Upload the same person's Aadhaar.`;
+    }
+    if (verifiedNow) return null;
     return aadhaarCopy
-      ? aadhaarCopyFileError(aadhaarCopy)
+      ? null
       : "Aadhaar is compulsory: verify it (Scan QR or DigiLocker), or upload the Aadhaar copy.";
   };
 
@@ -304,10 +319,36 @@ function AddEmployee() {
     }
   };
 
-  const chooseAadhaarCopy = (event) => {
+  /** Kept only once the server has confirmed it is an Aadhaar card. */
+  const chooseAadhaarCopy = async (event) => {
     const file = (event.target.files && event.target.files[0]) || null;
-    setAadhaarCopy(file);
-    setAadhaarCopyError(file ? aadhaarCopyFileError(file) : null);
+    event.target.value = "";
+    setAadhaarCopy(null);
+    setAadhaarCopyLast4(null);
+    if (!file) {
+      setAadhaarCopyError(null);
+      return;
+    }
+    const local = aadhaarCopyFileError(file);
+    if (local) {
+      setAadhaarCopyError(local);
+      return;
+    }
+    setAadhaarCopyError(null);
+    setAadhaarCopyChecking(true);
+    try {
+      const res = await HrHelper.checkAadhaarCopy(file);
+      if (!res || (res.code && res.code !== 200) || !res.ok) {
+        setAadhaarCopyError((res && res.msg) || "This does not look like an Aadhaar card.");
+        return;
+      }
+      setAadhaarCopy(file);
+      setAadhaarCopyLast4(res.last4 || null);
+    } catch (err) {
+      setAadhaarCopyError("The Aadhaar copy could not be checked. Try again.");
+    } finally {
+      setAadhaarCopyChecking(false);
+    }
   };
 
   const next = async () => {
@@ -496,11 +537,13 @@ function AddEmployee() {
                   <FormErrorMessage fontSize="xs">{aadhaarCopyError}</FormErrorMessage>
                 ) : (
                   <FormHelperText fontSize="xs">
-                    {aadhaarCopy
-                      ? `Chosen: ${aadhaarCopy.name}`
+                    {aadhaarCopyChecking
+                      ? "Checking that this is an Aadhaar card..."
+                      : aadhaarCopy
+                      ? `Accepted - Aadhaar card${aadhaarCopyLast4 ? ` ending ${aadhaarCopyLast4}` : ""} (${aadhaarCopy.name}).`
                       : verification
-                      ? "Optional - the Aadhaar is verified. JPG, PNG, WEBP or PDF, up to 10 MB."
-                      : "Needed if the Aadhaar is not verified. JPG, PNG, WEBP or PDF, up to 10 MB."}
+                      ? "Optional - the Aadhaar is verified. A JPG or PNG photo or scan of the Aadhaar card."
+                      : "Needed if the Aadhaar is not verified. A JPG or PNG photo or scan of the Aadhaar card - it is checked to be one."}
                   </FormHelperText>
                 )}
               </FormControl>

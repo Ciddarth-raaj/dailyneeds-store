@@ -6,6 +6,11 @@ const GOOD = "234567890124"; // valid check digit
 
 test("the Verhoeff check digit accepts a real number and catches one wrong or two swapped digits", () => {
   assert.ok(verhoeffValid(GOOD));
+  // The textbook example: 236 has check digit 3. Pins the tables themselves.
+  assert.ok(verhoeffValid("2363"));
+  assert.ok(!verhoeffValid("2364"));
+  // A number whose check is decided by the 5th permutation row.
+  assert.ok(verhoeffValid("987654321012"));
   assert.ok(!verhoeffValid("234567890125"), "one digit wrong");
   assert.ok(!verhoeffValid("324567890124"), "two neighbours swapped");
   assert.ok(isAadhaarNumber(GOOD));

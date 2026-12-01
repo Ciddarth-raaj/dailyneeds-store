@@ -230,7 +230,9 @@ test("Aadhaar is compulsory in ANY ONE way: QR scan, DigiLocker, or the uploaded
   assert.match(add, /Skip for now/);
   assert.match(add, /Aadhaar is compulsory: verify it \(Scan QR or DigiLocker\), or upload the Aadhaar copy\./);
   // Verified: the copy is optional. Not verified: the copy is what is required.
-  assert.match(add, /if \(verifiedNow\) return aadhaarCopy \? aadhaarCopyFileError\(aadhaarCopy\) : null;/);
+  assert.match(add, /if \(verifiedNow\) return null;/);
+  // The copy is kept only once the SERVER says it is an Aadhaar card.
+  assert.match(add, /HrHelper\.checkAadhaarCopy\(file\)[\s\S]{0,300}setAadhaarCopy\(file\)/);
   // The required-fields gate is name and joining date. Nothing Aadhaar.
   assert.match(add, /const required = form\.employee_name\.trim\(\) && form\.date_of_joining/);
 });

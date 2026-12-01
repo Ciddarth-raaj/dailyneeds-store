@@ -147,7 +147,7 @@ function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVeri
           ) : null}
           {canUpload && state === "ok" ? (
             <>
-              <Button size="sm" colorScheme={onFile || aadhaarVerified ? "gray" : "purple"} isLoading={busy} onClick={() => input.current && input.current.click()}>
+              <Button size="sm" colorScheme={onFile || aadhaarVerified ? "gray" : "purple"} isLoading={busy} loadingText="Checking" onClick={() => input.current && input.current.click()}>
                 {onFile ? "Replace copy" : "Upload Aadhaar copy"}
               </Button>
               <Input ref={input} type="file" accept={ACCEPT} display="none" onChange={upload} />
@@ -156,7 +156,8 @@ function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVeri
         </Stack>
         {canUpload && state === "ok" ? (
           <Text fontSize="xs" color="gray.500">
-            JPG, PNG, WEBP or PDF, up to 10 MB. Stored privately; only people allowed to see sensitive details can open it.
+            A JPG or PNG photo or scan of the Aadhaar card, up to 10 MB. It is checked to be an Aadhaar card before it is
+            accepted, and stored privately; only people allowed to see sensitive details can open it.
           </Text>
         ) : null}
       </Stack>

@@ -332,6 +332,19 @@ const hr = {
         .catch(reject);
     }),
 
+  /**
+   * POST /hr/aadhaar-copy/check — employee_create OR employee_edit. Is this
+   * file an Aadhaar card? Stores nothing. `{ ok, last4 }` or `{ code, msg }`.
+   */
+  checkAadhaarCopy: (file) =>
+    new Promise((resolve, reject) => {
+      const formData = new FormData();
+      formData.append("file", file, file.name);
+      API.post("/hr/aadhaar-copy/check", formData)
+        .then((res) => resolve(res.data))
+        .catch(reject);
+    }),
+
   /** POST /hr/employee/:id/aadhaar-copy — employee_create OR employee_edit. Multipart `file`. */
   uploadAadhaarCopy: (employeeId, file) =>
     new Promise((resolve, reject) => {
