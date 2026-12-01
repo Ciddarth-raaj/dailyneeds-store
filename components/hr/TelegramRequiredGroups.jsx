@@ -65,6 +65,7 @@ export default function TelegramRequiredGroups({ employeeId, connected }) {
   });
   const [busyGroupId, setBusyGroupId] = useState(null);
   const [links, setLinks] = useState({});
+  const [sending, setSending] = useState(false);
 
   if (!connected) {
     return (
@@ -77,6 +78,35 @@ export default function TelegramRequiredGroups({ employeeId, connected }) {
 
   const groups = (data && data.groups) || [];
   const complete = telegramComplete(data);
+
+  /**
+   * THE EASY WAY: the bot messages the employee in their own Telegram with a
+   * Join button per group - they just tap. Links last 24 hours there.
+   */
+  const handleSendToTelegram = async () => {
+    setSending(true);
+    try {
+      const response = await employeeTelegram.sendJoinLinks(employeeId);
+      if (response && response.code === 200) {
+        if (response.sent > 0) {
+          toast.success(
+            `Sent to the employee's Telegram: ${response.sent} group${response.sent === 1 ? "" : "s"} to join. Ask them to open the message and tap each Join button.`
+          );
+        } else if (response.already_joined > 0 && !(response.failed || []).length) {
+          toast.success("Already in every required group");
+        } else {
+          toast.error("No group could be sent - try the Join buttons below.");
+        }
+        await refresh();
+        return;
+      }
+      toast.error((response && response.msg) || "Could not send the links to Telegram");
+    } catch (err) {
+      toast.error((err && err.message) || "Could not send the links to Telegram");
+    } finally {
+      setSending(false);
+    }
+  };
 
   const handleJoin = async (group) => {
     setBusyGroupId(group.telegram_group_id);
@@ -119,6 +149,11 @@ export default function TelegramRequiredGroups({ employeeId, connected }) {
         </Box>
         <Flex align="center" gap={2}>
           {polling && <Spinner size="sm" color="purple.500" />}
+          {!complete && groups.length > 0 ? (
+            <Button size="sm" colorScheme="telegram" onClick={handleSendToTelegram} isLoading={sending} loadingText="Sending">
+              Send join links to Telegram
+            </Button>
+          ) : null}
           <Button size="sm" variant="outline" onClick={refresh} isDisabled={loading}>
             Refresh
           </Button>

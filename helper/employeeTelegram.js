@@ -42,6 +42,19 @@ const employeeTelegram = {
    * The body is empty on purpose: nothing about the join may come from the
    * browser except which employee and which group, both in the path.
    */
+  /**
+   * POST /hr/employee/:id/telegram/groups/send-join-links - the same keys and
+   * branch scope as createJoinLink. The bot sends the employee ONE message in
+   * their own Telegram with a Join button for every group they are not in
+   * yet. Returns `{ sent, already_joined, failed }` - never a link.
+   */
+  sendJoinLinks: (employeeId) =>
+    new Promise((resolve, reject) => {
+      API.post(`/hr/employee/${employeeId}/telegram/groups/send-join-links`, {})
+        .then((res) => resolve(res.data))
+        .catch((err) => reject(err));
+    }),
+
   createJoinLink: (employeeId, telegramGroupId) =>
     new Promise((resolve, reject) => {
       API.post(
