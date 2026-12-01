@@ -6,16 +6,19 @@ import { ACCEPT, aadhaarCopyFileError } from "../../../util/aadhaarCopy";
 import { displayDate } from "../../../util/displayDate";
 
 /**
- * THE AADHAAR COPY - a scan or photo of the Aadhaar card. COMPULSORY.
+ * THE AADHAAR COPY - a scan or photo of the Aadhaar card.
  *
- * Whether one is on file is shown to anyone who can see the employee, and a
- * missing copy is shown in red until somebody uploads one. Uploading needs
+ * AADHAAR IS COMPULSORY IN ANY ONE OF THREE WAYS: verified by QR scan,
+ * verified through DigiLocker, or this copy. So a missing copy is shown in
+ * red only when the Aadhaar is NOT verified; once it is, the copy is
+ * optional. Whether one is on file is shown to anyone who can see the
+ * employee. Uploading needs
  * the right to edit the employee. OPENING the copy needs
  * view_employee_sensitive: the file is private, and "View copy" asks the
  * server for a link that stops working after five minutes, so no permanent
  * URL to the scan ever exists on this page or in the browser's history.
  */
-function AadhaarCopySection({ employeeId, canUpload, canView, toast }) {
+function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVerified = false }) {
   const [state, setState] = useState("loading"); // loading | ok | denied | error
   const [copy, setCopy] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -94,12 +97,18 @@ function AadhaarCopySection({ employeeId, canUpload, canView, toast }) {
   const badge =
     state !== "ok" ? null : onFile ? (
       <Badge colorScheme="green">On file</Badge>
+    ) : aadhaarVerified ? (
+      <Badge colorScheme="gray">Optional</Badge>
     ) : (
       <Badge colorScheme="red">Missing</Badge>
     );
 
   return (
-    <SectionCard title="Aadhaar Copy" subtitle="A scan or photo of the Aadhaar card. Compulsory." badge={badge}>
+    <SectionCard
+      title="Aadhaar Copy"
+      subtitle="A scan or photo of the Aadhaar card. Compulsory unless the Aadhaar is verified by QR scan or DigiLocker."
+      badge={badge}
+    >
       <Stack spacing={3} fontSize="sm">
         {state === "loading" ? (
           <Spinner size="sm" />
@@ -114,10 +123,13 @@ function AadhaarCopySection({ employeeId, canUpload, canView, toast }) {
           <Text>
             Uploaded on <strong>{displayDate(String(copy.uploaded_at || "").slice(0, 10))}</strong>.
           </Text>
+        ) : aadhaarVerified ? (
+          <Text color="gray.600">Not uploaded. Not required - the Aadhaar is verified.</Text>
         ) : (
           <Alert status="error" fontSize="sm">
             <AlertIcon />
-            No Aadhaar copy is on file. It is compulsory - upload a photo or PDF of the Aadhaar card.
+            Aadhaar is not verified and no copy is on file. One is compulsory - verify the Aadhaar (Scan QR or
+            DigiLocker), or upload a photo or PDF of the Aadhaar card.
           </Alert>
         )}
 
@@ -135,7 +147,7 @@ function AadhaarCopySection({ employeeId, canUpload, canView, toast }) {
           ) : null}
           {canUpload && state === "ok" ? (
             <>
-              <Button size="sm" colorScheme={onFile ? "gray" : "purple"} isLoading={busy} onClick={() => input.current && input.current.click()}>
+              <Button size="sm" colorScheme={onFile || aadhaarVerified ? "gray" : "purple"} isLoading={busy} onClick={() => input.current && input.current.click()}>
                 {onFile ? "Replace copy" : "Upload Aadhaar copy"}
               </Button>
               <Input ref={input} type="file" accept={ACCEPT} display="none" onChange={upload} />

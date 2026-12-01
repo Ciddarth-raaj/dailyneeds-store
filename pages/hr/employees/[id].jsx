@@ -828,6 +828,9 @@ function EmployeeProfile() {
             canUpload={canEdit && Boolean(employee)}
             canView={mayViewSensitive}
             toast={toast}
+            aadhaarVerified={
+              String((dataOf(aadhaarOutcome) || {}).aadhaar_status || "").toUpperCase() === "VERIFIED"
+            }
           />
 
           {/* ================================ 2. Personal Details ==== */}

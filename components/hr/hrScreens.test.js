@@ -226,9 +226,11 @@ test("an inactive duplicate is offered as a Rejoin", () => {
   assert.match(add, /Rejoin this employee/);
 });
 
-test("Skip for now is a real choice for VERIFICATION; the Aadhaar copy is compulsory", () => {
+test("Aadhaar is compulsory in ANY ONE way: QR scan, DigiLocker, or the uploaded copy", () => {
   assert.match(add, /Skip for now/);
-  assert.match(add, /Verification can be completed later if skipped\. The Aadhaar copy cannot be skipped\./);
+  assert.match(add, /Aadhaar is compulsory: verify it \(Scan QR or DigiLocker\), or upload the Aadhaar copy\./);
+  // Verified: the copy is optional. Not verified: the copy is what is required.
+  assert.match(add, /if \(verifiedNow\) return aadhaarCopy \? aadhaarCopyFileError\(aadhaarCopy\) : null;/);
   // The required-fields gate is name and joining date. Nothing Aadhaar.
   assert.match(add, /const required = form\.employee_name\.trim\(\) && form\.date_of_joining/);
 });
@@ -242,11 +244,11 @@ test("Skip for now is a real choice for VERIFICATION; the Aadhaar copy is compul
 test("STAGE 1 IS A DECISION, AND THE DECISION IS WHAT MOVES THE MANAGER ON", () => {
   const code = codeOf(add);
 
-  // Both answers advance by themselves - once the compulsory Aadhaar copy
-  // has been chosen.
-  assert.match(code, /const leaveAadhaar = \(\) => \{[\s\S]{0,200}aadhaarCopyFileError\(aadhaarCopy\)[\s\S]{0,120}goTo\(stage \+ 1\)/);
-  assert.match(code, /const skipAadhaar = \(\) => \{[\s\S]{0,250}setAadhaarSkipped\(true\);[\s\S]{0,80}leaveAadhaar\(\)/);
-  assert.match(code, /applyVerifiedDemographics\(f, decision\)\);[\s\S]{0,200}leaveAadhaar\(\)/);
+  // Both answers advance by themselves - once Aadhaar is covered: verified,
+  // or (when skipping verification) the copy chosen.
+  assert.match(code, /const leaveAadhaar = \(verifiedNow = verification\) => \{[\s\S]{0,200}aadhaarProblem\(verifiedNow\)[\s\S]{0,120}goTo\(stage \+ 1\)/);
+  assert.match(code, /const skipAadhaar = \(\) => \{[\s\S]{0,250}setAadhaarSkipped\(true\);[\s\S]{0,80}leaveAadhaar\(null\)/);
+  assert.match(code, /applyVerifiedDemographics\(f, decision\)\);[\s\S]{0,200}leaveAadhaar\(decision\)/);
 
   // So stage 1 offers no generic Next of its own.
   assert.match(code, /stageKey === "aadhaar" \? null : \(/);

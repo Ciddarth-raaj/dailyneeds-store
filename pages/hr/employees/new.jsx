@@ -191,9 +191,10 @@ function AddEmployee() {
   const [aadhaarOpen, setAadhaarOpen] = useState(false);
   const [verification, setVerification] = useState(null); // {verification_id, aadhaar_last4}
   const [aadhaarSkipped, setAadhaarSkipped] = useState(false);
-  // THE AADHAAR COPY IS COMPULSORY. Chosen on stage 1 and held here until the
-  // employee exists, then uploaded against the new Employee ID. Neither
-  // Verify nor Skip leaves stage 1 without one.
+  // AADHAAR IS COMPULSORY, IN ANY ONE OF THREE WAYS: verified by QR scan,
+  // verified through DigiLocker, or a copy uploaded. Stage 1 is not left
+  // with none of them. A copy chosen here is held until the employee exists,
+  // then uploaded against the new Employee ID.
   const [aadhaarCopy, setAadhaarCopy] = useState(null);
   const [aadhaarCopyError, setAadhaarCopyError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -262,20 +263,31 @@ function AddEmployee() {
    * asks for, so either one moves the manager on rather than being confirmed a
    * second time on a button that says nothing.
    */
-  const leaveAadhaar = () => {
-    const problem = aadhaarCopyFileError(aadhaarCopy);
+  /**
+   * `verifiedNow` is the decision the dialog has just returned: state set in
+   * the same click is not readable yet, so it is passed in rather than read.
+   */
+  const aadhaarProblem = (verifiedNow = verification) => {
+    if (verifiedNow) return aadhaarCopy ? aadhaarCopyFileError(aadhaarCopy) : null;
+    return aadhaarCopy
+      ? aadhaarCopyFileError(aadhaarCopy)
+      : "Aadhaar is compulsory: verify it (Scan QR or DigiLocker), or upload the Aadhaar copy.";
+  };
+
+  const leaveAadhaar = (verifiedNow = verification) => {
+    const problem = aadhaarProblem(verifiedNow);
     setAadhaarCopyError(problem);
     if (problem) return;
     goTo(stage + 1);
   };
 
   const skipAadhaar = () => {
-    if (aadhaarCopyFileError(aadhaarCopy)) {
-      setAadhaarCopyError(aadhaarCopyFileError(aadhaarCopy));
+    if (aadhaarProblem(null)) {
+      setAadhaarCopyError(aadhaarProblem(null));
       return;
     }
     setAadhaarSkipped(true);
-    leaveAadhaar();
+    leaveAadhaar(null);
   };
 
   /** The photo is resized to the same small JPEG the profile stores. */
@@ -329,8 +341,8 @@ function AddEmployee() {
       setErrors(found);
       return;
     }
-    if (aadhaarCopyFileError(aadhaarCopy)) {
-      setError("The Aadhaar copy is compulsory. Go back to the Aadhaar step and choose it.");
+    if (aadhaarProblem()) {
+      setError("Aadhaar is compulsory. Go back to the Aadhaar step and verify it or upload the copy.");
       return;
     }
     setBusy(true);
@@ -361,17 +373,19 @@ function AddEmployee() {
       // already created, so a failure here cannot undo that: it is said
       // plainly, and the profile shows the copy as missing until it is
       // uploaded there.
-      try {
-        const up = await HrHelper.uploadAadhaarCopy(res.employee_id, aadhaarCopy);
-        if (!up || (up.code && up.code !== 200)) throw new Error((up && up.msg) || "upload failed");
-      } catch (uploadErr) {
-        toast({
-          title: "Aadhaar copy was not uploaded",
-          description: `Employee ${res.employee_id} was created, but the Aadhaar copy did not upload. Upload it from the employee's profile.`,
-          status: "error",
-          duration: 10000,
-          isClosable: true,
-        });
+      if (aadhaarCopy) {
+        try {
+          const up = await HrHelper.uploadAadhaarCopy(res.employee_id, aadhaarCopy);
+          if (!up || (up.code && up.code !== 200)) throw new Error((up && up.msg) || "upload failed");
+        } catch (uploadErr) {
+          toast({
+            title: "Aadhaar copy was not uploaded",
+            description: `Employee ${res.employee_id} was created, but the Aadhaar copy did not upload. Upload it from the employee's profile.`,
+            status: "error",
+            duration: 10000,
+            isClosable: true,
+          });
+        }
       }
       // Straight on to stage 4, against the ID that now exists.
       goTo(stage + 1);
@@ -469,7 +483,7 @@ function AddEmployee() {
                 </Alert>
               ) : null}
 
-              <FormControl isRequired isInvalid={Boolean(aadhaarCopyError)}>
+              <FormControl isInvalid={Boolean(aadhaarCopyError)}>
                 <FormLabel fontSize="sm">Aadhaar copy (photo or PDF)</FormLabel>
                 <Input
                   size="sm"
@@ -484,7 +498,9 @@ function AddEmployee() {
                   <FormHelperText fontSize="xs">
                     {aadhaarCopy
                       ? `Chosen: ${aadhaarCopy.name}`
-                      : "Compulsory. JPG, PNG, WEBP or PDF, up to 10 MB. Uploaded when the employee is created."}
+                      : verification
+                      ? "Optional - the Aadhaar is verified. JPG, PNG, WEBP or PDF, up to 10 MB."
+                      : "Needed if the Aadhaar is not verified. JPG, PNG, WEBP or PDF, up to 10 MB."}
                   </FormHelperText>
                 )}
               </FormControl>
@@ -503,7 +519,7 @@ function AddEmployee() {
                 {verification ? (
                   // A verified Aadhaar has no Skip to offer, and coming back to
                   // this stage must not be a dead end.
-                  <Button size="sm" variant="outline" onClick={leaveAadhaar}>
+                  <Button size="sm" variant="outline" onClick={() => leaveAadhaar()}>
                     Continue
                   </Button>
                 ) : (
@@ -514,7 +530,8 @@ function AddEmployee() {
               </Stack>
 
               <Text fontSize="xs" color="gray.600">
-                Verification can be completed later if skipped. The Aadhaar copy cannot be skipped.
+                Aadhaar is compulsory: verify it by Scan QR or DigiLocker, or upload the Aadhaar copy and
+                skip verification for now.
               </Text>
             </Stack>
           ) : null}
@@ -984,7 +1001,7 @@ function AddEmployee() {
             // typed by hand, so they fill what is still blank.
             setForm((f) => applyVerifiedDemographics(f, decision));
             // The decision has been made, so stage 1 is finished with.
-            leaveAadhaar();
+            leaveAadhaar(decision);
             return;
           }
           // Already employed, or should be rejoined: this is not a create, and
