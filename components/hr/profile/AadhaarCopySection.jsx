@@ -106,7 +106,7 @@ function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVeri
   return (
     <SectionCard
       title="Aadhaar Copy"
-      subtitle="A scan or photo of the Aadhaar card. Compulsory unless the Aadhaar is verified by QR scan or DigiLocker."
+      subtitle="A scan or photo of the Aadhaar card. Compulsory unless the Aadhaar is verified by its QR."
       badge={badge}
     >
       <Stack spacing={3} fontSize="sm">
@@ -128,8 +128,8 @@ function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVeri
         ) : (
           <Alert status="error" fontSize="sm">
             <AlertIcon />
-            Aadhaar is not verified and no copy is on file. One is compulsory - verify the Aadhaar (Scan QR or
-            DigiLocker), or upload a photo or PDF of the Aadhaar card.
+            Aadhaar is not verified and no copy is on file. One is compulsory - verify the Aadhaar by its QR
+            (Verify now), or upload a JPG or PNG photo of the Aadhaar card.
           </Alert>
         )}
 

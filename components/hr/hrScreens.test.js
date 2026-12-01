@@ -157,7 +157,7 @@ test("`aadhaar_number` appears ONLY as the outbound request field, never rendere
 test("the Aadhaar number is sent, never stored or logged", () => {
   // The modal holds it in local state only long enough to POST it.
   assert.match(aadhaarModal, /aadhaar_number: String\(digits\)\.replace/);
-  assert.match(aadhaarModal, /setAadhaar\(""\)/, "the number is dropped once DigiLocker is started");
+  assert.match(aadhaarModal, /setAadhaar\(""\)/, "the number is dropped once the QR is verified");
   assert.ok(!/console\.log/.test(aadhaarModal), "nothing here is logged");
   assert.ok(!/localStorage/.test(aadhaarModal), "and nothing is persisted");
 });
@@ -227,9 +227,9 @@ test("an inactive duplicate is offered as a Rejoin", () => {
   assert.match(add, /Rejoin this employee/);
 });
 
-test("Aadhaar is compulsory in ANY ONE way: QR scan, DigiLocker, or the uploaded copy", () => {
+test("Aadhaar is compulsory in ANY ONE way: verified by its QR, or the uploaded copy", () => {
   assert.match(add, /Skip for now/);
-  assert.match(add, /Aadhaar is compulsory: verify it \(Scan QR or DigiLocker\), or upload the Aadhaar copy\./);
+  assert.match(add, /Aadhaar is compulsory: verify it by its QR, or upload the Aadhaar copy\./);
   // Verified: the copy is optional. Not verified: the copy is what is required.
   assert.match(add, /if \(verifiedNow\) return null;/);
   // The copy is kept only once the SERVER says it is an Aadhaar card.

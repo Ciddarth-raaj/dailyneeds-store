@@ -230,8 +230,9 @@ test("the profile gates the button on the whole workflow, not on Edit alone", ()
 
 test("the profile's modal uses the EXISTING-EMPLOYEE endpoints", () => {
   assert.match(profile, /employeeId=\{identity\.employee_id\}/);
-  assert.match(modal, /initiateAadhaarForEmployee/);
-  assert.match(modal, /completeAadhaarForEmployee/);
+  // Verification is by the Secure QR (DigiLocker was removed from the screen).
+  assert.match(modal, /verifyAadhaarQrForEmployee/);
+  assert.match(helper, /\/hr\/employee\/\$\{employeeId\}\/aadhaar\/qr-verify/);
   assert.match(helper, /\/hr\/employee\/\$\{employeeId\}\/aadhaar\/initiate/);
   assert.match(helper, /\/hr\/employee\/\$\{employeeId\}\/aadhaar\/complete/);
 });
@@ -241,8 +242,8 @@ test("ADD EMPLOYEE IS UNTOUCHED: with no employeeId the onboarding calls are use
   // to, so new-hire onboarding keeps its existing authorization exactly.
   assert.match(helper, /initiateAadhaar:\s*\(/);
   assert.match(helper, /completeAadhaar:\s*\(/);
-  assert.match(modal, /:\s*await HrHelper\.initiateAadhaar\(payload\)/);
-  assert.match(modal, /:\s*await HrHelper\.completeAadhaar\(payload\)/);
+  assert.match(modal, /:\s*await HrHelper\.verifyAadhaarQr\(payload\)/);
+  assert.ok(!/DigiLocker/i.test(modal.replace(/\/\*[\s\S]*?\*\//g, "")), "DigiLocker is not offered on screen");
 
   const newEmployee = strip(read("pages/hr/employees/new.jsx"));
   assert.ok(

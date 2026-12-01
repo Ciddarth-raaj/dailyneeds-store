@@ -286,7 +286,7 @@ function AddEmployee() {
     if (verifiedNow) return null;
     return aadhaarCopy
       ? null
-      : "Aadhaar is compulsory: verify it (Scan QR or DigiLocker), or upload the Aadhaar copy.";
+      : "Aadhaar is compulsory: verify it by its QR, or upload the Aadhaar copy.";
   };
 
   const leaveAadhaar = (verifiedNow = verification) => {
@@ -573,7 +573,7 @@ function AddEmployee() {
               </Stack>
 
               <Text fontSize="xs" color="gray.600">
-                Aadhaar is compulsory: verify it by Scan QR or DigiLocker, or upload the Aadhaar copy and
+                Aadhaar is compulsory: verify it by its QR (a close-up photo of the xerox QR works), or upload the Aadhaar copy and
                 skip verification for now.
               </Text>
             </Stack>
