@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import {
   Avatar,
   Box,
@@ -14,7 +14,8 @@ import {
   Text,
   useDisclosure,
 } from "@chakra-ui/react";
-import { resizeToDataUri, ACCEPTED_TYPES } from "../../../util/employeePhoto";
+import { resizeToDataUri } from "../../../util/employeePhoto";
+import LivePhotoCamera from "../LivePhotoCamera";
 
 /**
  * The employee's photo, and the only place in the application that can set
@@ -33,24 +34,26 @@ import { resizeToDataUri, ACCEPTED_TYPES } from "../../../util/employeePhoto";
  * carried on every subsequent read of the profile; what is stored is a
  * 512-pixel JPEG of about thirty kilobytes.
  *
+ * A LIVE PHOTO ONLY. "Take photo" opens the in-app camera
+ * (`LivePhotoCamera`); there is no file picker, so a photo cannot be
+ * uploaded from the gallery or a file.
+ *
  * THE PHOTO IS COMPULSORY. An employee without one is shown in red as
  * missing it, and a photo can be changed but not removed. Chakra still draws
  * the initials in the meantime.
  */
 function EmployeePhotoHeader({ employee = {}, canEdit = false, onSave, saving = false, toast }) {
-  const inputRef = useRef(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const viewer = useDisclosure();
 
   const photo = employee.employee_image || "";
 
-  const choose = () => inputRef.current && inputRef.current.click();
+  const choose = () => setCameraOpen(true);
 
-  const onPicked = async (event) => {
-    const file = event.target.files && event.target.files[0];
-    // Cleared immediately so picking the SAME file again still fires a
-    // change event - otherwise a retry after a failure does nothing.
-    event.target.value = "";
+  /** A LIVE photo from the in-app camera - there is no file picker. */
+  const onCaptured = async (file) => {
+    setCameraOpen(false);
     if (!file) return;
     setBusy(true);
     try {
@@ -101,20 +104,19 @@ function EmployeePhotoHeader({ employee = {}, canEdit = false, onSave, saving = 
           </ModalContent>
         </Modal>
       ) : null}
+      <LivePhotoCamera
+        isOpen={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={onCaptured}
+        title="Employee photo"
+      />
       <Box minW="0">
         <Text fontWeight="semibold" fontSize="md" color="gray.900" noOfLines={2}>
           {employee.employee_name || "Unnamed"}
         </Text>
         {canEdit ? (
           <Stack direction="row" spacing={2} mt={1} align="center">
-            <input
-              ref={inputRef}
-              type="file"
-              accept={ACCEPTED_TYPES.join(",")}
-              onChange={onPicked}
-              style={{ display: "none" }}
-              data-testid="employee-photo-input"
-            />
+
             <Button
               size="xs"
               variant="outline"
@@ -122,7 +124,7 @@ function EmployeePhotoHeader({ employee = {}, canEdit = false, onSave, saving = 
               isLoading={busy || saving}
               loadingText="Saving"
             >
-              {photo ? "Change photo" : "Upload photo"}
+              {photo ? "Retake photo" : "Take photo"}
             </Button>
           </Stack>
         ) : null}
@@ -133,7 +135,7 @@ function EmployeePhotoHeader({ employee = {}, canEdit = false, onSave, saving = 
         ) : null}
         {canEdit ? (
           <Text fontSize="10px" color="gray.500" mt={1}>
-            Resized to 512px and stored as a small JPEG; the original file is not kept.
+            A live photo only, taken with the camera here. Stored as a small JPEG.
           </Text>
         ) : null}
       </Box>

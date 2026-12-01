@@ -42,7 +42,8 @@ import {
 } from "../../../util/employmentClassification";
 import HrHelper from "../../../helper/hr";
 import { applyAadhaarPhotoFields, parseAadhaarText } from "../../../util/aadhaarOcrFields";
-import { resizeToDataUri, ACCEPTED_TYPES as PHOTO_TYPES } from "../../../util/employeePhoto";
+import { resizeToDataUri } from "../../../util/employeePhoto";
+import LivePhotoCamera from "../../../components/hr/LivePhotoCamera";
 import { duplicateSummary } from "../../../util/hrStatus";
 import {
   ONBOARDING_STAGES,
@@ -310,10 +311,13 @@ function AddEmployee() {
     if (copyFile) goTo(stage + 1);
   };
 
-  /** The photo is resized to the same small JPEG the profile stores. */
-  const choosePhoto = async (event) => {
-    const file = event.target.files && event.target.files[0];
-    event.target.value = "";
+  /**
+   * A LIVE photo from the in-app camera (no file picker - it cannot be
+   * uploaded), resized to the same small JPEG the profile stores.
+   */
+  const [photoCameraOpen, setPhotoCameraOpen] = useState(false);
+  const photoCaptured = async (file) => {
+    setPhotoCameraOpen(false);
     if (!file) return;
     try {
       const dataUri = await resizeToDataUri(file);
@@ -540,14 +544,8 @@ function AddEmployee() {
                 <Stack direction="row" spacing={4} align="center">
                   <Avatar size="lg" name={form.employee_name || undefined} src={form.employee_image || undefined} />
                   <Stack spacing={1}>
-                    <Button size="sm" variant="outline" as="label" cursor="pointer" alignSelf="flex-start">
-                      {form.employee_image ? "Change photo" : "Take or upload photo"}
-                      <input
-                        type="file"
-                        accept={PHOTO_TYPES.join(",")}
-                        onChange={choosePhoto}
-                        style={{ display: "none" }}
-                      />
+                    <Button size="sm" variant="outline" alignSelf="flex-start" onClick={() => setPhotoCameraOpen(true)}>
+                      {form.employee_image ? "Retake photo" : "Take photo"}
                     </Button>
                     {errors.employee_image ? (
                       <FormErrorMessage fontSize="xs" mt={0}>
@@ -555,7 +553,7 @@ function AddEmployee() {
                       </FormErrorMessage>
                     ) : (
                       <FormHelperText fontSize="xs" mt={0}>
-                        Compulsory. A clear photo of the employee's face.
+                        Compulsory. A live photo of the employee&apos;s face, taken with the camera.
                       </FormHelperText>
                     )}
                   </Stack>
@@ -984,6 +982,12 @@ function AddEmployee() {
         </Stack>
       </CustomContainer>
 
+      <LivePhotoCamera
+        isOpen={photoCameraOpen}
+        onClose={() => setPhotoCameraOpen(false)}
+        onCapture={photoCaptured}
+        title="Employee photo"
+      />
       <AadhaarVerifyModal
         isOpen={aadhaarOpen}
         onClose={() => setAadhaarOpen(false)}

@@ -191,3 +191,16 @@ test("the owning branch is kept, because authorization scope reads it", () => {
   const code = locationScope.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   assert.ok(!/store_id/.test(code));
 });
+
+test("the employee photo is a LIVE photo only - no file picker, so nothing can be uploaded", () => {
+  const camera = read("components/hr/LivePhotoCamera.jsx");
+  assert.match(camera, /getUserMedia/);
+  assert.ok(!/type="file"/.test(camera), "the camera window offers no file picker");
+  assert.ok(!/type="file"/.test(photo), "the profile photo has no file picker");
+  assert.match(photo, /<LivePhotoCamera/);
+  const add = read("pages/hr/employees/new.jsx");
+  const photoField = add.slice(add.indexOf("<FormLabel fontSize=\"sm\">Photo</FormLabel>"), add.indexOf("</FormControl>", add.indexOf("<FormLabel fontSize=\"sm\">Photo</FormLabel>")));
+  assert.ok(photoField.length > 0, "the Add Employee photo field is found");
+  assert.ok(!/type="file"/.test(photoField), "Add Employee's photo has no file picker");
+  assert.match(add, /<LivePhotoCamera/);
+});
