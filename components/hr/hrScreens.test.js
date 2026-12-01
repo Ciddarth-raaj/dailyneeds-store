@@ -227,38 +227,37 @@ test("an inactive duplicate is offered as a Rejoin", () => {
   assert.match(add, /Rejoin this employee/);
 });
 
-test("Aadhaar is compulsory in ANY ONE way: verified by its QR, or the uploaded copy", () => {
-  assert.match(add, /Skip for now/);
-  assert.match(add, /Aadhaar is compulsory: verify it by its QR, or upload the Aadhaar copy\./);
-  // Verified: the copy is optional. Not verified: the copy is what is required.
+test("Aadhaar is compulsory, in TWO STEPS: the photo (the Aadhaar copy), then the QR", () => {
+  // Step 1's photo is always the Aadhaar copy, so with or without the QR the
+  // requirement is met; without it the Aadhaar is Pending until HR approves.
+  assert.match(add, /Aadhaar is compulsory: take the photo of the Aadhaar, then scan its QR\./);
   assert.match(add, /if \(verifiedNow\) return null;/);
-  // The copy is kept only once the SERVER says it is an Aadhaar card.
-  assert.match(add, /HrHelper\.checkAadhaarCopy\(file\)[\s\S]{0,300}setAadhaarCopy\(file\)/);
+  assert.match(add, /onPending=\{aadhaarPending\}/);
+  assert.match(add, /const aadhaarPending = \(\{ copyFile, copyLast4, fields \}\) => \{[\s\S]{0,300}setAadhaarSkipped\(true\);[\s\S]{0,200}setAadhaarCopy\(copyFile/);
+  // The photo's details fill only the BLANK fields, and only when the QR was not read.
+  assert.match(add, /applyAadhaarPhotoFields\(current, fields/);
   // The required-fields gate is name and joining date. Nothing Aadhaar.
   assert.match(add, /const required = form\.employee_name\.trim\(\) && form\.date_of_joining/);
+  // And the dialog: the server checks the photo IS an Aadhaar before it is kept.
+  const modal = read("components/hr/AadhaarVerifyModal.jsx");
+  assert.match(modal, /HrHelper\.checkAadhaarCopy\(file\)[\s\S]{0,600}setCopy\(\{ file, last4/);
+  assert.match(modal, /QR not readable - continue/);
 });
 
 /**
- * Stage 1 is two actions and nothing else. The long explanation that used to
- * sit above them - why verification matters, and what skipping does not hold
- * up - is what made the screen heavy for a store manager, and the decision it
- * asks for was being confirmed twice: once on an action, once on a Next.
+ * Stage 1 has no Next of its own: the Aadhaar dialog's answer - verified, or
+ * Pending with the copy - is what moves the manager on.
  */
 test("STAGE 1 IS A DECISION, AND THE DECISION IS WHAT MOVES THE MANAGER ON", () => {
   const code = codeOf(add);
-
-  // Both answers advance by themselves - once Aadhaar is covered: verified,
-  // or (when skipping verification) the copy chosen.
   assert.match(code, /const leaveAadhaar = \(verifiedNow = verification\) => \{[\s\S]{0,200}aadhaarProblem\(verifiedNow\)[\s\S]{0,120}goTo\(stage \+ 1\)/);
-  assert.match(code, /const skipAadhaar = \(\) => \{[\s\S]{0,250}setAadhaarSkipped\(true\);[\s\S]{0,80}leaveAadhaar\(null\)/);
-  assert.match(code, /applyVerifiedDemographics\(f, decision\)\);[\s\S]{0,200}leaveAadhaar\(decision\)/);
-
+  assert.match(code, /applyVerifiedDemographics\(f, decision\)[\s\S]{0,600}leaveAadhaar\(decision\)/);
+  assert.match(code, /if \(copyFile\) goTo\(stage \+ 1\)/);
   // So stage 1 offers no generic Next of its own.
   assert.match(code, /stageKey === "aadhaar" \? null : \(/);
-
-  // Skipping still means Aadhaar Pending; VERIFICATION is never required.
-  assert.match(add, /Aadhaar Pending/);
-  assert.ok(!/isDisabled=\{!verification/.test(code), "Aadhaar must not gate anything");
+  // Without the QR the Aadhaar is Pending; VERIFICATION never gates the create.
+  assert.match(add, /<strong>Pending<\/strong>/);
+  assert.ok(!/isDisabled=\{!verification/.test(code), "verification must not gate anything");
 });
 
 test("the heavy stage 1 copy is gone, and the concise copy is what is left", () => {

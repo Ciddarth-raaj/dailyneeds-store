@@ -103,6 +103,10 @@ export const PERMISSIONS = {
     // employee branch scope, and refuses outright for an employee whose
     // Aadhaar is already VERIFIED, so it can never replace a verified one.
     verify_employee_aadhaar: "Verify Employee Aadhaar",
+    // When an Aadhaar's QR cannot be read, HR checks the original by hand and
+    // approves it. PENDING Aadhaars only, checked against the Aadhaar copy on
+    // file, and shown as "approved manually" - never as QR-verified.
+    approve_aadhaar_manually: "Approve Aadhaar Manually",
     employee_edit: "Edit Employee",
     employee_create: "Add Employee",
     employee_resign: "Change Employee Status — Resign",

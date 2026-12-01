@@ -450,6 +450,12 @@ function canVerifyExistingAadhaar({ permissions = [], isAdmin = false } = {}) {
   );
 }
 
+/** May this user approve a Pending Aadhaar by hand (when its QR cannot be read)? */
+function mayManuallyApproveAadhaar({ permissions = [], isAdmin = false } = {}) {
+  if (isAdmin) return true;
+  return has(permissions, "approve_aadhaar_manually");
+}
+
 /** May this user run the paid Penny-Less check? */
 function canVerifyBank({ permissions = [], isAdmin = false }) {
   if (isAdmin) return true;
@@ -736,6 +742,7 @@ module.exports = {
   canOverrideDuplicateBank,
   canVerifyBank,
   canVerifyExistingAadhaar,
+  mayManuallyApproveAadhaar,
   bankActions,
   lifecycleActions,
   rejoinNeedsPreviousEnd,

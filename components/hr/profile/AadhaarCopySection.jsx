@@ -18,7 +18,7 @@ import { displayDate } from "../../../util/displayDate";
  * server for a link that stops working after five minutes, so no permanent
  * URL to the scan ever exists on this page or in the browser's history.
  */
-function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVerified = false }) {
+function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVerified = false, version = 0 }) {
   const [state, setState] = useState("loading"); // loading | ok | denied | error
   const [copy, setCopy] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -44,7 +44,7 @@ function AadhaarCopySection({ employeeId, canUpload, canView, toast, aadhaarVeri
   useEffect(() => {
     if (employeeId) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [employeeId]);
+  }, [employeeId, version]);
 
   const upload = async (event) => {
     const file = event.target.files && event.target.files[0];

@@ -1,9 +1,7 @@
-import { extractAadhaarNumbers } from "./aadhaarOcr";
-
 /**
  * READ AN AADHAAR NUMBER OFF AN IMAGE - browser only, nothing leaves it.
  *
- * Shared by "Read number from card photo" and "Verify from Aadhaar xerox".
+ * Used by the Aadhaar dialog's step 1 (the photo of the Aadhaar).
  * The image is greyed, contrast-raised and brought to a size OCR reads well;
  * a photocopy's faint print benefits most from that.
  */
@@ -21,8 +19,8 @@ function prepareForOcr(source) {
   return canvas;
 }
 
-/** Every checksum-valid Aadhaar number in the image, in the order read. */
-async function readAadhaarNumbers(source, onProgress) {
+/** The English text on the image (one OCR pass); `util/aadhaarOcrFields.js` reads it. */
+async function readAadhaarText(source, onProgress) {
   const { createWorker } = await import("tesseract.js");
   const worker = await createWorker("eng", 1, {
     logger: (m) => {
@@ -35,10 +33,10 @@ async function readAadhaarNumbers(source, onProgress) {
     const {
       data: { text },
     } = await worker.recognize(prepareForOcr(source));
-    return extractAadhaarNumbers(text);
+    return text || "";
   } finally {
     worker.terminate().catch(() => {});
   }
 }
 
-export { readAadhaarNumbers, prepareForOcr };
+export { readAadhaarText, prepareForOcr };

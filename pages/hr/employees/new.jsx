@@ -41,7 +41,7 @@ import {
   GRADES,
 } from "../../../util/employmentClassification";
 import HrHelper from "../../../helper/hr";
-import { ACCEPT as AADHAAR_COPY_ACCEPT, aadhaarCopyFileError } from "../../../util/aadhaarCopy";
+import { applyAadhaarPhotoFields, parseAadhaarText } from "../../../util/aadhaarOcrFields";
 import { resizeToDataUri, ACCEPTED_TYPES as PHOTO_TYPES } from "../../../util/employeePhoto";
 import { duplicateSummary } from "../../../util/hrStatus";
 import {
@@ -200,7 +200,6 @@ function AddEmployee() {
   // The SERVER checks the chosen file IS an Aadhaar card before it is kept
   // here: the employee does not exist yet, and a copy refused after the
   // create would leave them with no Aadhaar at all.
-  const [aadhaarCopyChecking, setAadhaarCopyChecking] = useState(false);
   const [aadhaarCopyLast4, setAadhaarCopyLast4] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -273,7 +272,6 @@ function AddEmployee() {
    * the same click is not readable yet, so it is passed in rather than read.
    */
   const aadhaarProblem = (verifiedNow = verification) => {
-    if (aadhaarCopyChecking) return "Wait while the Aadhaar copy is checked.";
     if (
       verifiedNow &&
       aadhaarCopy &&
@@ -286,7 +284,7 @@ function AddEmployee() {
     if (verifiedNow) return null;
     return aadhaarCopy
       ? null
-      : "Aadhaar is compulsory: verify it by its QR, or upload the Aadhaar copy.";
+      : "Aadhaar is compulsory: take the photo of the Aadhaar, then scan its QR.";
   };
 
   const leaveAadhaar = (verifiedNow = verification) => {
@@ -296,13 +294,20 @@ function AddEmployee() {
     goTo(stage + 1);
   };
 
-  const skipAadhaar = () => {
-    if (aadhaarProblem(null)) {
-      setAadhaarCopyError(aadhaarProblem(null));
-      return;
-    }
+  /**
+   * The QR could not be read. The Aadhaar photo is the Aadhaar copy, its
+   * details fill the blank personal fields, and the Aadhaar stays Pending
+   * until HR checks the original and approves it.
+   */
+  const aadhaarPending = ({ copyFile, copyLast4, fields }) => {
+    setAadhaarOpen(false);
+    setVerification(null);
     setAadhaarSkipped(true);
-    leaveAadhaar(null);
+    setAadhaarCopy(copyFile || null);
+    setAadhaarCopyLast4(copyLast4 || null);
+    setAadhaarCopyError(null);
+    setForm((current) => applyAadhaarPhotoFields(current, fields || {}));
+    if (copyFile) goTo(stage + 1);
   };
 
   /** The photo is resized to the same small JPEG the profile stores. */
@@ -316,38 +321,6 @@ function AddEmployee() {
       setErrors((current) => (current.employee_image ? { ...current, employee_image: undefined } : current));
     } catch (err) {
       setErrors((current) => ({ ...current, employee_image: (err && err.message) || "That photo could not be used." }));
-    }
-  };
-
-  /** Kept only once the server has confirmed it is an Aadhaar card. */
-  const chooseAadhaarCopy = async (event) => {
-    const file = (event.target.files && event.target.files[0]) || null;
-    event.target.value = "";
-    setAadhaarCopy(null);
-    setAadhaarCopyLast4(null);
-    if (!file) {
-      setAadhaarCopyError(null);
-      return;
-    }
-    const local = aadhaarCopyFileError(file);
-    if (local) {
-      setAadhaarCopyError(local);
-      return;
-    }
-    setAadhaarCopyError(null);
-    setAadhaarCopyChecking(true);
-    try {
-      const res = await HrHelper.checkAadhaarCopy(file);
-      if (!res || (res.code && res.code !== 200) || !res.ok) {
-        setAadhaarCopyError((res && res.msg) || "This does not look like an Aadhaar card.");
-        return;
-      }
-      setAadhaarCopy(file);
-      setAadhaarCopyLast4(res.last4 || null);
-    } catch (err) {
-      setAadhaarCopyError("The Aadhaar copy could not be checked. Try again.");
-    } finally {
-      setAadhaarCopyChecking(false);
     }
   };
 
@@ -507,46 +480,30 @@ function AddEmployee() {
           {/* ============================================= 1. Aadhaar ==== */}
           {stageKey === "aadhaar" ? (
             <Stack spacing={4}>
-              {/* Only shown on a RETURN to stage 1 - a fresh decision moves the
-                  manager straight on, so there is nothing to report yet. */}
               {verification ? (
                 <Alert status="success" fontSize="sm">
                   <AlertIcon />
                   <Text fontWeight="bold">
-                    Aadhaar verified{" "}
+                    Aadhaar verified by its QR{" "}
                     <Badge colorScheme="green">ending {verification.aadhaar_last4}</Badge>
                   </Text>
                 </Alert>
-              ) : aadhaarSkipped ? (
-                <Alert status="info" fontSize="sm">
+              ) : aadhaarSkipped && aadhaarCopy ? (
+                <Alert status="warning" fontSize="sm">
                   <AlertIcon />
-                  <Text>Aadhaar Pending.</Text>
+                  <Text>
+                    Aadhaar copy accepted{aadhaarCopyLast4 ? ` (ending ${aadhaarCopyLast4})` : ""}. The QR was not read, so
+                    the Aadhaar is <strong>Pending</strong> until HR checks the original and approves it. The details read
+                    from the photo have been filled in - check them on the next step.
+                  </Text>
                 </Alert>
               ) : null}
-
-              <FormControl isInvalid={Boolean(aadhaarCopyError)}>
-                <FormLabel fontSize="sm">Aadhaar copy (photo or PDF)</FormLabel>
-                <Input
-                  size="sm"
-                  type="file"
-                  accept={AADHAAR_COPY_ACCEPT}
-                  onChange={chooseAadhaarCopy}
-                  p={1}
-                />
-                {aadhaarCopyError ? (
-                  <FormErrorMessage fontSize="xs">{aadhaarCopyError}</FormErrorMessage>
-                ) : (
-                  <FormHelperText fontSize="xs">
-                    {aadhaarCopyChecking
-                      ? "Checking that this is an Aadhaar card..."
-                      : aadhaarCopy
-                      ? `Accepted - Aadhaar card${aadhaarCopyLast4 ? ` ending ${aadhaarCopyLast4}` : ""} (${aadhaarCopy.name}).`
-                      : verification
-                      ? "Optional - the Aadhaar is verified. A JPG or PNG photo or scan of the Aadhaar card."
-                      : "Needed if the Aadhaar is not verified. A JPG or PNG photo or scan of the Aadhaar card - it is checked to be one."}
-                  </FormHelperText>
-                )}
-              </FormControl>
+              {aadhaarCopyError ? (
+                <Alert status="error" fontSize="sm">
+                  <AlertIcon />
+                  {aadhaarCopyError}
+                </Alert>
+              ) : null}
 
               <Stack direction={{ base: "column", sm: "row" }} spacing={3}>
                 <Button
@@ -554,27 +511,23 @@ function AddEmployee() {
                   colorScheme="purple"
                   onClick={() => {
                     setErrors({});
+                    setAadhaarCopyError(null);
                     setAadhaarOpen(true);
                   }}
                 >
-                  {verification ? "Verify a different Aadhaar" : "Verify Aadhaar"}
+                  {verification || aadhaarCopy ? "Redo Aadhaar" : "Start - photo of the Aadhaar"}
                 </Button>
-                {verification ? (
-                  // A verified Aadhaar has no Skip to offer, and coming back to
-                  // this stage must not be a dead end.
+                {verification || aadhaarCopy ? (
                   <Button size="sm" variant="outline" onClick={() => leaveAadhaar()}>
                     Continue
                   </Button>
-                ) : (
-                  <Button size="sm" variant="ghost" onClick={skipAadhaar}>
-                    Skip for now
-                  </Button>
-                )}
+                ) : null}
               </Stack>
 
               <Text fontSize="xs" color="gray.600">
-                Aadhaar is compulsory: verify it by its QR (a close-up photo of the xerox QR works), or upload the Aadhaar copy and
-                skip verification for now.
+                Aadhaar is compulsory. Step 1: a photo of the Aadhaar (kept as the Aadhaar copy; the number and details
+                are read from it). Step 2: scan its QR to verify it. If the QR cannot be read, continue - the Aadhaar
+                stays Pending until HR approves it.
               </Text>
             </Stack>
           ) : null}
@@ -1035,14 +988,29 @@ function AddEmployee() {
         isOpen={aadhaarOpen}
         onClose={() => setAadhaarOpen(false)}
         employeeName={form.employee_name}
-        onVerified={(decision, outcome) => {
+        onPending={aadhaarPending}
+        onVerified={(decision, outcome, { copyFile, copyLast4 } = {}) => {
           setAadhaarOpen(false);
           if (outcome && outcome.kind === "create") {
             setVerification(decision);
             setAadhaarSkipped(false);
+            // The step-1 photo is kept as the Aadhaar copy as well.
+            setAadhaarCopy(copyFile || null);
+            setAadhaarCopyLast4(copyLast4 || null);
             // The verified name and date of birth are better than anything
             // typed by hand, so they fill what is still blank.
-            setForm((f) => applyVerifiedDemographics(f, decision));
+            setForm((f) => {
+              // UIDAI's own details from the QR fill whatever is still blank:
+              // name and DOB as before, and now gender, address and father.
+              const vd = (decision && decision.verified_demographics) || {};
+              return applyAadhaarPhotoFields(applyVerifiedDemographics(f, decision), {
+                name: vd.name,
+                dob: vd.date_of_birth,
+                gender: vd.gender,
+                address: vd.address,
+                care_of: parseAadhaarText(vd.care_of || "").care_of,
+              });
+            });
             // The decision has been made, so stage 1 is finished with.
             leaveAadhaar(decision);
             return;

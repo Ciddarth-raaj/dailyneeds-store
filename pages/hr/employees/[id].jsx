@@ -22,6 +22,7 @@ import {
 import { canCorrectJoiningDateHistorically } from "../../../util/joiningDateWindow";
 import AadhaarSection from "../../../components/hr/profile/AadhaarSection";
 import AadhaarCopySection from "../../../components/hr/profile/AadhaarCopySection";
+import AadhaarManualApproveModal from "../../../components/hr/AadhaarManualApproveModal";
 import PersonalSection from "../../../components/hr/profile/PersonalSection";
 import EmployeePhotoHeader from "../../../components/hr/profile/EmployeePhotoHeader";
 import AttendanceRequiredSection from "../../../components/hr/profile/AttendanceRequiredSection";
@@ -50,6 +51,7 @@ import EmployeeWorkShiftHelper from "../../../helper/employeeWorkShift";
 import {
   canVerifyBank,
   canVerifyExistingAadhaar,
+  mayManuallyApproveAadhaar,
   lifecycleActions,
 } from "../../../util/hrStatus";
 import { loadSection, dataOf } from "../../../util/sectionLoad";
@@ -234,10 +236,34 @@ function EmployeeProfile() {
   const [saving, setSaving] = useState(false);
 
   const [aadhaarOpen, setAadhaarOpen] = useState(false);
+  const [approveOpen, setApproveOpen] = useState(false);
+  // Bumped whenever an Aadhaar copy is saved, so the Aadhaar Copy card re-reads.
+  const [copyVersion, setCopyVersion] = useState(0);
   const [resignOpen, setResignOpen] = useState(false);
   const [rejoinOpen, setRejoinOpen] = useState(false);
   const [historicalOpen, setHistoricalOpen] = useState(false);
   const [bankEditOpen, setBankEditOpen] = useState(false);
+
+  /** Saves the Aadhaar photo from the Aadhaar dialog as the Aadhaar copy. */
+  const saveAadhaarCopy = async (file) => {
+    if (!file || !id) return;
+    try {
+      const up = await HrHelper.uploadAadhaarCopy(id, file);
+      if (!up || (up.code && up.code !== 200)) {
+        toast({
+          title: "The Aadhaar copy was not saved",
+          description: (up && up.msg) || "Upload it from the Aadhaar Copy section.",
+          status: "error",
+          duration: 8000,
+          isClosable: true,
+        });
+      }
+    } catch (err) {
+      toast({ title: "The Aadhaar copy was not saved", description: "Could not reach the server.", status: "error", duration: 8000 });
+    } finally {
+      setCopyVersion((v) => v + 1);
+    }
+  };
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -820,6 +846,8 @@ function EmployeeProfile() {
             aadhaarOutcome={aadhaarOutcome}
             canVerify={canVerifyExistingAadhaar(actor)}
             onVerify={() => setAadhaarOpen(true)}
+            allowManualApproval={mayManuallyApproveAadhaar(actor)}
+            onApprove={() => setApproveOpen(true)}
           />
 
           {/* ============================ 1b. Aadhaar Copy (compulsory) ==== */}
@@ -828,6 +856,7 @@ function EmployeeProfile() {
             canUpload={canEdit && Boolean(employee)}
             canView={mayViewSensitive}
             toast={toast}
+            version={copyVersion}
             aadhaarVerified={
               String((dataOf(aadhaarOutcome) || {}).aadhaar_status || "").toUpperCase() === "VERIFIED"
             }
@@ -988,6 +1017,18 @@ function EmployeeProfile() {
         </Stack>
       </CustomContainer>
 
+      <AadhaarManualApproveModal
+        isOpen={approveOpen}
+        onClose={() => setApproveOpen(false)}
+        employeeId={identity.employee_id}
+        employeeName={identity.employee_name}
+        canViewCopy={mayViewSensitive}
+        onApproved={() => {
+          setApproveOpen(false);
+          toast({ title: "Aadhaar approved manually", status: "success", duration: 4000 });
+          load();
+        }}
+      />
       <AadhaarVerifyModal
         isOpen={aadhaarOpen}
         onClose={() => setAadhaarOpen(false)}
@@ -995,7 +1036,20 @@ function EmployeeProfile() {
         // THE EMPLOYEE ALREADY EXISTS, so the modal uses the
         // existing-employee endpoints rather than onboarding's.
         employeeId={identity.employee_id}
-        onVerified={async (decision, outcome) => {
+        onPending={async ({ copyFile }) => {
+          // The QR could not be read: the Aadhaar photo becomes the Aadhaar
+          // copy, and the Aadhaar stays Pending until HR approves it.
+          setAadhaarOpen(false);
+          await saveAadhaarCopy(copyFile);
+          toast({
+            title: "Aadhaar copy saved - Aadhaar is Pending",
+            description: "The QR could not be read. HR can check the original Aadhaar and approve it manually.",
+            status: "warning",
+            duration: 8000,
+            isClosable: true,
+          });
+        }}
+        onVerified={async (decision, outcome, { copyFile } = {}) => {
           setAadhaarOpen(false);
           if (!outcome) return;
           if (outcome.kind !== "create") {
@@ -1027,6 +1081,8 @@ function EmployeeProfile() {
               status: "success",
               duration: 4000,
             });
+            // The step-1 photo is kept as the Aadhaar copy too.
+            await saveAadhaarCopy(copyFile);
             load();
           } catch (err) {
             toast({ title: "Could not reach the server", status: "error", duration: 5000 });
