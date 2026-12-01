@@ -37,6 +37,7 @@ import StatutorySection from "../../../components/hr/profile/StatutorySection";
 import PayrollSection from "../../../components/hr/profile/PayrollSection";
 import PayrollEligibleSection from "../../../components/hr/profile/PayrollEligibleSection";
 import DocumentsSection from "../../../components/hr/profile/DocumentsSection";
+import JobApplicationFormSection from "../../../components/hr/profile/JobApplicationFormSection";
 import BankDetailsEditor from "../../../components/hr/profile/BankDetailsEditor";
 import usePermissions from "../../../customHooks/usePermissions";
 import useEmployeeOutlets from "../../../customHooks/useEmployeeOutlets";
@@ -53,6 +54,7 @@ import {
   canVerifyExistingAadhaar,
   mayManuallyApproveAadhaar,
   lifecycleActions,
+  currentPlacement,
 } from "../../../util/hrStatus";
 import { loadSection, dataOf } from "../../../util/sectionLoad";
 import {
@@ -991,6 +993,12 @@ function EmployeeProfile() {
 
           {/* ======================================= 8. Documents ==== */}
           <DocumentsSection employeeId={identity.employee_id} canView={mayViewDocuments} />
+
+          {/* ============================== 9. Job Application Form ==== */}
+          <JobApplicationFormSection
+            employee={employee || {}}
+            placement={currentPlacement(employee || {}, lifecycle || {})}
+          />
 
           {/* -------------------------------------------------- lifecycle
               ONLY WHERE THERE IS A HISTORY TO SHOW. For the great majority of
