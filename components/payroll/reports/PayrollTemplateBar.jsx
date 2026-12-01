@@ -94,7 +94,7 @@ function PayrollTemplateBar({
           {(templates || []).map((t) => (
             <option key={t.template_id} value={t.template_id}>
               {t.template_name}
-              {t.is_system ? " (built-in)" : t.is_shared ? " (shared)" : ""}
+              {t.is_system ? " (built-in)" : t.is_shared ? " (shared)" : t.is_owner === false ? " (another user's)" : ""}
               {t.is_default ? " - default" : ""}
             </option>
           ))}
