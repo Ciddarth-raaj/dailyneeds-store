@@ -19,8 +19,8 @@ import CustomModal from "../CustomModal";
 import HrHelper from "../../helper/hr";
 import { aadhaarOutcome } from "../../util/hrStatus";
 import AadhaarQrScanner from "./AadhaarQrScanner";
-import { decodeQr, imageFromFile, preloadDecoders } from "../../util/qrDecode";
-import { readAadhaarText, toJpegFile } from "../../util/aadhaarImageRead";
+import { imageFromFile, preloadDecoders } from "../../util/qrDecode";
+import { toJpegFile } from "../../util/aadhaarImageRead";
 import { formatAadhaar } from "../../util/aadhaarOcr";
 import { parseAadhaarText, mergeAadhaarFields } from "../../util/aadhaarOcrFields";
 import { aadhaarCopyFileError } from "../../util/aadhaarCopy";
@@ -30,10 +30,10 @@ import { aadhaarCopyFileError } from "../../util/aadhaarCopy";
  *
  *   1. PHOTO OF THE AADHAAR (the card, or the letter / xerox page; a card's
  *      back side may be added for the address). The server checks it IS an
- *      Aadhaar, and it becomes the employee's Aadhaar copy. OCR - in this
- *      browser - fills the Aadhaar number and reads the name, date of birth,
- *      gender, parent and address. If the photo happens to show a readable
- *      QR too, step 2 is done from it straight away.
+ *      Aadhaar, and it becomes the employee's Aadhaar copy. The server's OCR
+ *      (handed back with that check - none runs on the phone) fills the
+ *      Aadhaar number and the name, date of birth, gender, parent and
+ *      address. If the photo shows a readable QR too, step 2 is done from it.
  *
  *   2. THE QR (a close-up photo, an upload, or the camera).
  *        reads  -> the server checks UIDAI's signature and that the QR's
@@ -135,26 +135,24 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
         setError("That photo could not be opened. Take it again with Take photo.");
         return;
       }
-      // Whatever the phone gave, the copy is a JPEG of a sensible size. The
-      // QR and the text are read from the full-size original.
+      // Whatever the phone gave, the copy is a JPEG of a sensible size.
       const jpeg = await toJpegFile(image, file.name || "aadhaar.jpg");
       const local = aadhaarCopyFileError(jpeg);
       if (local) {
         setError(local);
         return;
       }
-      const [check, text, qr] = await Promise.all([
-        HrHelper.checkAadhaarCopy(jpeg).catch(() => null),
-        readAadhaarText(image).catch(() => ""),
-        decodeQr(image).catch(() => null),
-      ]);
+      // ONE request does it all: the server checks it is an Aadhaar and
+      // hands back what it read (the text, and the QR if it found one), so
+      // the phone runs no OCR of its own - that was the slow part.
+      const check = await HrHelper.checkAadhaarCopy(jpeg).catch(() => null);
       if (!check || failed(check) || !check.ok) {
         setError((check && check.msg) || "This does not look like an Aadhaar card. Take a clear photo of the Aadhaar.");
         return;
       }
       setCopy({ file: jpeg, last4: check.last4 || null });
-      absorb(text, qr);
-      if (qr) setNotice("The QR was also read from this photo - it will be checked in the next step.");
+      absorb(check.ocr_text || "", check.qr_data || null);
+      if (check.qr_data) setNotice("The QR was also read from this photo - it will be checked in the next step.");
     } catch (err) {
       setError((err && err.message) || "The photo could not be read.");
     } finally {
@@ -173,9 +171,15 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
     setReading("Reading the back side...");
     try {
       const image = await imageFromFile(file);
-      const [text, qr] = await Promise.all([readAadhaarText(image).catch(() => ""), decodeQr(image).catch(() => null)]);
-      absorb(text, qr);
-      if (qr) setNotice("The QR was read from the back side - it will be checked in the next step.");
+      const jpeg = await toJpegFile(image, file.name || "aadhaar-back.jpg");
+      // Read on the server, like the front. Nothing is stored.
+      const check = await HrHelper.checkAadhaarCopy(jpeg).catch(() => null);
+      if (!check || failed(check) || !check.ok) {
+        setNotice("The back side could not be read. That is fine - check the address on the next step.");
+        return;
+      }
+      absorb(check.ocr_text || "", check.qr_data || null);
+      if (check.qr_data) setNotice("The QR was read from the back side - it will be checked in the next step.");
     } catch (err) {
       setError((err && err.message) || "The back side could not be read.");
     } finally {

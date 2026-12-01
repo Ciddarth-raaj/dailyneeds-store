@@ -1,7 +1,8 @@
 /**
  * READING THE AADHAAR NUMBER OFF A PHOTO OF THE CARD.
  *
- * The OCR itself runs in the browser (tesseract.js); this file is the part
+ * The OCR itself runs on the server (it is handed back with the Aadhaar
+ * copy check); this file is the part
  * that decides which of the digits it saw is an Aadhaar number, and it is
  * pure so it can be tested.
  *
