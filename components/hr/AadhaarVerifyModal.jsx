@@ -218,7 +218,7 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, employeeName, employe
       if (digits && !typed) setAadhaar(formatAadhaar(digits));
       if (!qrText) {
         setError(
-          "The QR on this xerox could not be read - photocopies often blur it. Take a closer, sharper photo of just the QR, " +
+          "The QR on this xerox could not be read. Take the photo CLOSE UP, so the QR fills the whole picture - a photo of the whole page makes it too small. " +
             "or verify through DigiLocker. The xerox itself can still be uploaded as the Aadhaar copy, which also meets the requirement."
         );
         return;
@@ -324,8 +324,8 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, employeeName, employe
               Have the Aadhaar xerox?
             </Text>
             <Text fontSize="xs" color="gray.600" mb={2}>
-              Take or upload one clear photo or scan of the xerox. The number and the QR are read from it on this
-              device, and the QR is checked with UIDAI.
+              Take or upload one clear photo of the xerox, close enough that the QR fills most of the picture. The
+              QR (and the number, if it is in the photo) are read on this device, and the QR is checked with UIDAI.
             </Text>
             <Button
               size="sm"

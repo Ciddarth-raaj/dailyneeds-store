@@ -118,7 +118,7 @@ function AadhaarQrScanner({ onDecoded, isBusy = false }) {
       }
       setMode("idle");
       setError(
-        "No QR could be read from that photo. Photograph only the large QR, straight on, close enough that it fills most of the picture, in good light and in focus (tap the QR on the screen to focus)."
+        "No QR could be read from that photo. Photograph ONLY the QR, close up, so it fills the whole picture - straight on, in good light, in focus (tap the QR on the screen to focus). A photo of the whole page makes the QR too small to read."
       );
     } catch (err) {
       setMode("idle");

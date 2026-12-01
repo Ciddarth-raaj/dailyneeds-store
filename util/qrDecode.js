@@ -14,6 +14,14 @@
  * Every version of the picture is tried with every decoder: the whole
  * frame, the middle of it (where people hold the card), and smaller copies,
  * because a decoder that misses a 4000-pixel photo often reads it at 1500.
+ *
+ * THEN A CLEANED COPY, FOR XEROXES. A photocopier prints the QR's black
+ * squares as speckled dots, and decoders look for solid squares. So the
+ * picture is smoothed (to melt the speckle back into squares) and turned
+ * into pure black and white against each spot's own surroundings (which
+ * also copes with faint toner and uneven light). On a close-up photo of a
+ * xerox QR this is what makes the difference; on a whole page photographed
+ * from afar the QR is simply too few pixels, and nothing reads it.
  */
 const ZBAR_SRC = "/vendor/zbar-wasm-0.11.0/zbar-wasm.js";
 
@@ -68,8 +76,78 @@ async function zxingReader() {
   return zxing;
 }
 
+function boxBlur(g, w, h, r) {
+  if (!r) return g;
+  const tmp = new Float32Array(w * h);
+  const out = new Float32Array(w * h);
+  const clampX = (x) => (x < 0 ? 0 : x >= w ? w - 1 : x);
+  const clampY = (y) => (y < 0 ? 0 : y >= h ? h - 1 : y);
+  for (let y = 0; y < h; y += 1) {
+    let sum = 0;
+    for (let x = -r; x <= r; x += 1) sum += g[y * w + clampX(x)];
+    for (let x = 0; x < w; x += 1) {
+      tmp[y * w + x] = sum / (2 * r + 1);
+      sum += g[y * w + clampX(x + r + 1)] - g[y * w + clampX(x - r)];
+    }
+  }
+  for (let x = 0; x < w; x += 1) {
+    let sum = 0;
+    for (let y = -r; y <= r; y += 1) sum += tmp[clampY(y) * w + x];
+    for (let y = 0; y < h; y += 1) {
+      out[y * w + x] = sum / (2 * r + 1);
+      sum += tmp[clampY(y + r + 1) * w + x] - tmp[clampY(y - r) * w + x];
+    }
+  }
+  return out;
+}
+
+/** Smoothed by `blur`, then black/white against the mean of a `window`-pixel neighbourhood. */
+function cleaned(canvas, blur, window, offset) {
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const { width: w, height: h } = canvas;
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  const g = new Float32Array(w * h);
+  for (let i = 0, p = 0; p < g.length; i += 4, p += 1) g[p] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+  const smooth = boxBlur(g, w, h, blur);
+  const mean = boxBlur(smooth, w, h, window);
+  const out = document.createElement("canvas");
+  out.width = w;
+  out.height = h;
+  const o = out.getContext("2d", { willReadFrequently: true });
+  const bw = o.createImageData(w, h);
+  for (let p = 0; p < g.length; p += 1) {
+    const v = smooth[p] < mean[p] - offset ? 0 : 255;
+    bw.data[p * 4] = v;
+    bw.data[p * 4 + 1] = v;
+    bw.data[p * 4 + 2] = v;
+    bw.data[p * 4 + 3] = 255;
+  }
+  o.putImageData(bw, 0, 0);
+  return out;
+}
+
+/** Cleaned copies for a xerox's speckled QR - see the note at the top. */
+function* cleanedVariants(source, { quick = false } = {}) {
+  const settings = quick
+    ? [[1200, 1, 15]]
+    : [
+        [1200, 1, 15],
+        [1200, 0, 25],
+        [1600, 1, 15],
+        [1600, 2, 25],
+        [900, 0, 15],
+        [1200, 2, 15],
+      ];
+  const sized = {};
+  for (const [edge, blur, window] of settings) {
+    if (!sized[edge]) sized[edge] = variants(source, { only: edge })[0];
+    yield cleaned(sized[edge], blur, window, window > 20 ? 8 : 5);
+  }
+}
+
 /** Versions of the picture to try: the frame, its middle, and smaller copies. */
-function variants(source, { quick = false } = {}) {
+function variants(source, { quick = false, only = null } = {}) {
   const w = source.width;
   const h = source.height;
   const out = [];
@@ -84,6 +162,10 @@ function variants(source, { quick = false } = {}) {
     out.push(c);
   };
   const side = Math.min(w, h) * 0.8;
+  if (only) {
+    make(0, 0, w, h, only);
+    return out;
+  }
   if (quick) {
     make(0, 0, w, h, 2000);
     make((w - side) / 2, (h - side) / 2, side, side, 1600);
@@ -142,6 +224,10 @@ async function tryZxing(canvas) {
 async function decodeQr(source, { quick = false } = {}) {
   for (const canvas of variants(source, { quick })) {
     const text = (await tryNative(canvas)) || (await tryZbar(canvas)) || (quick ? null : await tryZxing(canvas));
+    if (text) return text;
+  }
+  for (const canvas of cleanedVariants(source, { quick })) {
+    const text = (await tryZbar(canvas)) || (await tryNative(canvas));
     if (text) return text;
   }
   return null;
