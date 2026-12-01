@@ -854,9 +854,7 @@ function EmployeeProfile() {
             {/* The Aadhaar copy (compulsory unless verified), in the same card. */}
             <AadhaarCopySection
               employeeId={id}
-              canUpload={canEdit && Boolean(employee)}
               canView={mayViewSensitive}
-              toast={toast}
               version={copyVersion}
               aadhaarVerified={
                 String((dataOf(aadhaarOutcome) || {}).aadhaar_status || "").toUpperCase() === "VERIFIED"

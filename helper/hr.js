@@ -324,11 +324,27 @@ const hr = {
         .catch(reject);
     }),
 
-  /** GET /hr/employee/:id/aadhaar-copy/url — view_employee_sensitive. A 5-minute signed link. */
-  getAadhaarCopyUrl: (employeeId) =>
+  /**
+   * GET /hr/employee/:id/aadhaar-copy/file — view_employee_sensitive. The
+   * image itself, from the database; no link to it exists anywhere. Resolves
+   * a Blob, or `{ code, msg }` when the server refused.
+   */
+  getAadhaarCopyFile: (employeeId) =>
     new Promise((resolve, reject) => {
-      API.get(`/hr/employee/${employeeId}/aadhaar-copy/url`)
-        .then((res) => resolve(res.data))
+      API.get(`/hr/employee/${employeeId}/aadhaar-copy/file`, { responseType: "blob" })
+        .then(async (res) => {
+          const blob = res.data;
+          // A refusal arrives as JSON, even though a Blob was asked for.
+          if (blob && blob.type && blob.type.includes("application/json")) {
+            try {
+              resolve(JSON.parse(await blob.text()));
+            } catch (err) {
+              resolve({ code: 500, msg: "The Aadhaar copy could not be opened." });
+            }
+            return;
+          }
+          resolve(blob);
+        })
         .catch(reject);
     }),
 

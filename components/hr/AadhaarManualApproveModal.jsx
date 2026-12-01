@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Alert, AlertIcon, Button, Checkbox, FormControl, FormHelperText, FormLabel, Input, Stack, Text } from "@chakra-ui/react";
 import CustomModal from "../CustomModal";
 import HrHelper from "../../helper/hr";
+import openAadhaarCopy from "../../util/openAadhaarCopy";
 
 /**
  * HR'S MANUAL APPROVAL OF A PENDING AADHAAR - for when its QR could not be
@@ -41,20 +42,8 @@ function AadhaarManualApproveModal({ isOpen, onClose, onApproved, employeeId, em
   };
 
   const viewCopy = async () => {
-    const win = window.open("", "_blank");
-    try {
-      const res = await HrHelper.getAadhaarCopyUrl(employeeId);
-      if (res && res.url && win) {
-        win.opener = null;
-        win.location.href = res.url;
-      } else {
-        if (win) win.close();
-        setError((res && res.msg) || "The Aadhaar copy could not be opened.");
-      }
-    } catch (err) {
-      if (win) win.close();
-      setError("Could not reach the server.");
-    }
+    const problem = await openAadhaarCopy(employeeId);
+    if (problem) setError(problem);
   };
 
   const approve = async () => {
@@ -122,7 +111,7 @@ function AadhaarManualApproveModal({ isOpen, onClose, onApproved, employeeId, em
       ) : (
         <Alert status="warning" fontSize="sm">
           <AlertIcon />
-          No Aadhaar copy is on file. Upload it first (Aadhaar Copy section) - approval is checked against it.
+          No Aadhaar copy is on file. Use Verify now first - its photo of the Aadhaar is saved as the copy, and approval is checked against it.
         </Alert>
       )}
       <FormControl>
