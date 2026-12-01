@@ -56,6 +56,7 @@ const employment = {
   store_id: "4",
   designation_id: "7",
   department_id: "2",
+  default_work_shift_id: "3",
 };
 
 /* ================================================== the stages themselves */
@@ -149,8 +150,8 @@ test("the initial shift is the NEW master's id, sent as a number, and omitted wh
   assert.ok(!("default_work_shift_id" in none));
 });
 
-test("a shift is optional at create, but a non-id value is refused on stage 3", () => {
-  assert.ok(stageIsComplete("employment", { ...personal, ...employment }, ctx()));
+test("a shift is compulsory at create, and a non-id value is refused on stage 3", () => {
+  assert.ok(!stageIsComplete("employment", { ...personal, ...employment, default_work_shift_id: "" }, ctx()));
   assert.ok(stageIsComplete("employment", { ...personal, ...employment, default_work_shift_id: "12" }, ctx()));
   const errors = validateStage("employment", { ...personal, ...employment, default_work_shift_id: "GS1" }, ctx());
   assert.ok(errors.default_work_shift_id);
@@ -242,6 +243,7 @@ test("stage 3 requires exactly what the backend requires of a create", () => {
   const errors = validateStage("employment", {}, ctx());
   assert.deepStrictEqual(Object.keys(errors).sort(), [
     "date_of_joining",
+    "default_work_shift_id",
     "department_id",
     "designation_id",
     "store_id",

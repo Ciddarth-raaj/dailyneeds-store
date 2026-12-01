@@ -78,9 +78,8 @@ import {
  *
  * THE INITIAL SHIFT is chosen on stage 3, from the NEW work shift master
  * (active shifts only, through the assignment endpoint's options read) and
- * sent with the create as `default_work_shift_id`. It is optional: a hire
- * whose shift is not yet decided is still created, and Employee Shift
- * Assignment can put them on one later. The legacy `shift_id` is never sent.
+ * sent with the create as `default_work_shift_id`. It is compulsory: a hire
+ * cannot be created without one. The legacy `shift_id` is never sent.
  *
  * WHY AADHAAR IS FIRST rather than at the bottom of a long form. The Aadhaar
  * OTP flow already answers "this person is already employed" and "this person
@@ -744,7 +743,7 @@ function AddEmployee() {
                     </FormHelperText>
                   )}
                 </FormControl>
-                <FormControl isInvalid={Boolean(errors.default_work_shift_id)}>
+                <FormControl isRequired isInvalid={Boolean(errors.default_work_shift_id)}>
                   <FormLabel fontSize="sm">Shift</FormLabel>
                   {/* The NEW work shift master, active shifts only. */}
                   <Select
@@ -754,7 +753,7 @@ function AddEmployee() {
                         ? "Loading shifts…"
                         : shiftOptions.options.length === 0
                         ? "No active shifts available"
-                        : "Select shift (optional)"
+                        : "Select shift"
                     }
                     value={form.default_work_shift_id}
                     onChange={set("default_work_shift_id")}
@@ -772,8 +771,8 @@ function AddEmployee() {
                   ) : (
                     <FormHelperText fontSize="xs">
                       {shiftOptions.denied || shiftOptions.error
-                        ? "Shifts could not be listed. The employee can still be created and assigned a shift later."
-                        : "Can be left blank and assigned later from Employee Shift Assignment."}
+                        ? "Shifts could not be listed. A shift is required to create the employee."
+                        : "Required. It can be changed later from Employee Shift Assignment."}
                     </FormHelperText>
                   )}
                 </FormControl>

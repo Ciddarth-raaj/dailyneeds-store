@@ -188,10 +188,11 @@ function validateStage(key, form = {}, context = {}) {
     if (!text(form.store_id)) errors.store_id = "Choose the outlet they work at.";
     if (!text(form.designation_id)) errors.designation_id = "Choose a designation.";
     if (!text(form.department_id)) errors.department_id = "Choose a department.";
-    // The shift is OPTIONAL at create - a new hire can be put on a shift from
-    // Employee Shift Assignment later - but when one is chosen it must be a
-    // real id from the work shift options.
-    if (text(form.default_work_shift_id) && !/^\d+$/.test(text(form.default_work_shift_id))) {
+    // The shift is COMPULSORY at create, and it must be a real id from the
+    // work shift options.
+    if (!text(form.default_work_shift_id)) {
+      errors.default_work_shift_id = "Choose a shift.";
+    } else if (!/^\d+$/.test(text(form.default_work_shift_id))) {
       errors.default_work_shift_id = "Choose a shift from the list.";
     }
     // CLASSIFICATION, AND OPTIONAL. Employment type and grade are recorded

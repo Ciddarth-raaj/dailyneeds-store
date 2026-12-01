@@ -135,6 +135,7 @@ function EmploymentSection({
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({});
   const [joiningDateError, setJoiningDateError] = useState(null);
+  const [shiftError, setShiftError] = useState(null);
 
   const currentShiftId =
     currentShift && currentShift.shift && currentShift.shift.assigned
@@ -156,6 +157,7 @@ function EmploymentSection({
 
   const start = () => {
     setJoiningDateError(null);
+    setShiftError(null);
     setForm({
       // The ISO the native date input requires, or "" when there is genuinely
       // no readable date to show. Never a truncation of one.
@@ -219,6 +221,11 @@ function EmploymentSection({
     const joiningError = joiningChanged ? joiningDateWindowError(date_of_joining) : null;
     setJoiningDateError(joiningError);
     if (joiningError) return;
+    // THE SHIFT IS COMPULSORY. Whoever may change it here may not save the
+    // card with it blank.
+    const shiftMissing = canAssignShift && !String(work_shift_id ?? "").trim();
+    setShiftError(shiftMissing ? "Choose a shift." : null);
+    if (shiftMissing) return;
     // A shift-only or date-only change must not be stopped by the editor's
     // own "nothing was changed" guard, and a placement-only change must not
     // call the other two.
@@ -348,9 +355,14 @@ function EmploymentSection({
                   label="Shift"
                   name="work_shift_id"
                   value={form.work_shift_id}
-                  onChange={set}
+                  onChange={(name, value) => {
+                    setShiftError(null);
+                    set(name, value);
+                  }}
+                  isRequired
+                  error={shiftError}
                   options={shiftOptions.map((o) => ({ value: o.work_shift_id, label: shiftOptionLabel(o) }))}
-                  help="Active work shifts. Saving assigns it exactly as Employee Shift Assignment does."
+                  help="Required. Active work shifts. Saving assigns it exactly as Employee Shift Assignment does."
                 />
               ) : (
                 <EditField

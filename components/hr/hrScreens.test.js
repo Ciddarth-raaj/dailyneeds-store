@@ -345,15 +345,15 @@ test("THE MANAGER FINISHES AT TELEGRAM AND LANDS ON THE EMPLOYEE'S PROFILE", () 
   assert.match(helper, /onboarding-education/);
 });
 
-test("M1: the initial shift on stage 3 comes from the NEW work shift master, is optional, and is never the legacy shift_id", () => {
+test("M1: the initial shift on stage 3 comes from the NEW work shift master, is compulsory, and is never the legacy shift_id", () => {
   const code = codeOf(add);
   assert.match(code, /useWorkShiftOptions\(canCreate\)/);
   assert.match(code, /default_work_shift_id/);
   assert.ok(!/\bshift_id\b/.test(code), "the legacy column is never named");
   assert.ok(!/useShifts|helper\/shift"/.test(code), "the legacy /shift master is not loaded");
-  assert.match(code, /Select shift \(optional\)/);
-  // A failed options read does not stop the create.
-  assert.match(add, /The employee can still be created and assigned a shift later/);
+  assert.match(code, /"Select shift"/);
+  // A shift is required to create the employee.
+  assert.match(add, /A shift is required to create the employee/);
   const helperWs = read("helper/employeeWorkShift.js");
   assert.match(helperWs, /\/hr\/work-shift-assignments\/options/);
 });

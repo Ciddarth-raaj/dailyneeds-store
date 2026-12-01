@@ -126,6 +126,7 @@ test("the Employment stage is complete without them, and refuses a value off the
     store_id: "1",
     designation_id: "2",
     department_id: "3",
+    default_work_shift_id: "5",
   };
   // Today pinned beside the fixture's joining date, for the 30-day entry window.
   const ctx = { today: "2026-01-10" };

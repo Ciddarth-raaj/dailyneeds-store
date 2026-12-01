@@ -17,12 +17,32 @@ import { SectionCard, Field, EditField, FieldGrid } from "./SectionCard";
  *
  * Nothing about the deferral changed: no family data is read, written or
  * linked here, and `FamilyHelper` is not used by the profile.
+ *
+ * ALL THREE FIELDS ARE MANDATORY. The card will not save with any of them
+ * blank; somebody with no course or no previous experience is recorded as
+ * "None" (or "Fresher"), which is a fact rather than a gap.
  */
+const REQUIRED = {
+  qualification: "Enter the qualification.",
+  additional_course: "Enter the additional course, or \"None\".",
+  previous_experience: "Enter the previous experience, or \"Fresher\".",
+};
+
+export function educationErrors(form = {}) {
+  const errors = {};
+  for (const [field, message] of Object.entries(REQUIRED)) {
+    if (!String(form[field] ?? "").trim()) errors[field] = message;
+  }
+  return errors;
+}
+
 function EducationSection({ employee = {}, canEdit, onSave, saving }) {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({});
+  const [errors, setErrors] = useState({});
 
   const start = () => {
+    setErrors({});
     setForm({
       qualification: employee.qualification ?? "",
       additional_course: employee.additional_course ?? "",
@@ -31,9 +51,15 @@ function EducationSection({ employee = {}, canEdit, onSave, saving }) {
     setEditing(true);
   };
 
-  const set = (name, value) => setForm((f) => ({ ...f, [name]: value }));
+  const set = (name, value) => {
+    setErrors((e) => ({ ...e, [name]: undefined }));
+    setForm((f) => ({ ...f, [name]: value }));
+  };
 
   const save = async () => {
+    const found = educationErrors(form);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
     const ok = await onSave(form);
     if (ok) setEditing(false);
   };
@@ -50,12 +76,22 @@ function EducationSection({ employee = {}, canEdit, onSave, saving }) {
     >
       {editing ? (
         <FieldGrid columns={{ base: 1 }}>
-          <EditField label="Qualification" name="qualification" value={form.qualification} onChange={set} />
+          <EditField
+            label="Qualification"
+            name="qualification"
+            value={form.qualification}
+            onChange={set}
+            isRequired
+            error={errors.qualification}
+          />
           <EditField
             label="Additional course"
             name="additional_course"
             value={form.additional_course}
             onChange={set}
+            isRequired
+            error={errors.additional_course}
+            help="Write None if there is none."
           />
           <EditField
             label="Previous experience"
@@ -63,6 +99,9 @@ function EducationSection({ employee = {}, canEdit, onSave, saving }) {
             type="textarea"
             value={form.previous_experience}
             onChange={set}
+            isRequired
+            error={errors.previous_experience}
+            help="Write Fresher if there is none."
           />
         </FieldGrid>
       ) : (
