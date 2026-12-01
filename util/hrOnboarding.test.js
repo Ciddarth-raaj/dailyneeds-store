@@ -50,6 +50,7 @@ const personal = {
   marital_status: "Single",
   permanent_address: "14 Bazaar Street",
   residential_address: "14 Bazaar Street",
+  employee_image: "data:image/jpeg;base64,AA==",
 };
 const employment = {
   date_of_joining: "2026-09-01",
@@ -401,4 +402,12 @@ test("AN UNVERIFIED AADHAAR IS SOMETHING HR GETS VERIFIED, NOT SOMETHING IT RECO
   assert.match(all, /get the Aadhaar verified/);
   assert.match(all, /statutory details and payment details/);
   assert.strictEqual((all.match(/Aadhaar/g) || []).length, 1, "no reason is said twice");
+});
+
+test("the employee's photo is compulsory on stage 2, and is sent with the create", () => {
+  const { validateStage: judge, buildCreatePayload: build } = require("./hrOnboarding");
+  assert.match(judge("personal", { ...personal, employee_image: "" }, ctx()).employee_image, /compulsory/);
+  assert.ok(judge("personal", { ...personal, employee_image: "not a photo" }, ctx()).employee_image);
+  assert.strictEqual(judge("personal", personal, ctx()).employee_image, undefined);
+  assert.strictEqual(build({ ...personal, ...employment }, null).employee_image, personal.employee_image);
 });

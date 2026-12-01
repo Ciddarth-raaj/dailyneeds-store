@@ -153,6 +153,12 @@ function validateStage(key, form = {}, context = {}) {
     // including Blood Group and Email being optional.
     Object.assign(errors, validatePersonalDetails(form));
 
+    // THE PHOTO IS COMPULSORY. It is resized in the browser to a small JPEG
+    // data URI before it is held here, so anything else is not a photo.
+    if (!/^data:image\//.test(text(form[PHOTO_FIELD]))) {
+      errors[PHOTO_FIELD] = "Add the employee's photo. It is compulsory.";
+    }
+
     // The format checks below are this wizard's own and are additional to
     // the presence rules: a field can be filled in and still be wrong.
     const mobile = digitsOf(form.primary_contact_number);
@@ -273,6 +279,9 @@ const CLASSIFICATION_FIELDS = ["employment_type", "grade"];
  */
 const WORK_SHIFT_FIELD = "default_work_shift_id";
 
+/** The employee's photo: a resized JPEG data URI. Compulsory at create. */
+const PHOTO_FIELD = "employee_image";
+
 /**
  * EXTRA BREAK HOURS, sent as a NUMBER of hours when typed and omitted when
  * not - so a hire nobody has given an extra break is created with NULL, which
@@ -318,6 +327,8 @@ function buildCreatePayload(form = {}, verification = null) {
   }
   const shift = text(form[WORK_SHIFT_FIELD]);
   if (shift) payload[WORK_SHIFT_FIELD] = Number(shift);
+  const photo = text(form[PHOTO_FIELD]);
+  if (photo) payload[PHOTO_FIELD] = photo;
   const extraBreak = text(form[EXTRA_BREAK_FIELD]);
   // A typed 0 is sent: it is the same as blank to the engine, but it is what
   // the manager entered, and dropping it would make the field look unsaved.
@@ -439,6 +450,7 @@ module.exports = {
   buildEducationPayload,
   EDUCATION_FIELDS,
   WORK_SHIFT_FIELD,
+  PHOTO_FIELD,
   validateStage,
   stageIsComplete,
   buildCreatePayload,

@@ -19,6 +19,8 @@
     "@imgly/background-removal": "^1.7.0",
     "@szhsin/react-menu": "^4.2.3",
     "@tanstack/react-query": "^4.42.0",
+    "@zxing/browser": "^0.1.5",
+    "@zxing/library": "^0.21.3",
     "ag-grid-react": "^34.3.1",
     "axios": "^0.21.1",
     "chart.js": "^3.5.1",

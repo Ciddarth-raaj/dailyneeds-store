@@ -342,6 +342,26 @@ const hr = {
         .catch(reject);
     }),
 
+  /**
+   * POST /hr/aadhaar/qr-verify — employee_create (+ B3 on aadhaar_number).
+   * The Secure QR alternative to DigiLocker, for Add Employee. One call; the
+   * answer is the same decision `completeAadhaar` gives, plus `qr_photo`.
+   */
+  verifyAadhaarQr: ({ aadhaar_number, consent_given, qr_data }) =>
+    new Promise((resolve, reject) => {
+      API.post("/hr/aadhaar/qr-verify", { aadhaar_number, consent_given, qr_data })
+        .then((res) => resolve(res.data))
+        .catch(reject);
+    }),
+
+  /** POST /hr/employee/:id/aadhaar/qr-verify — verify_employee_aadhaar + branch scope. */
+  verifyAadhaarQrForEmployee: (employeeId, { aadhaar_number, consent_given, qr_data }) =>
+    new Promise((resolve, reject) => {
+      API.post(`/hr/employee/${employeeId}/aadhaar/qr-verify`, { aadhaar_number, consent_given, qr_data })
+        .then((res) => resolve(res.data))
+        .catch(reject);
+    }),
+
   /** GET /hr/employee/:id/aadhaar — view_employee_aadhaar. VERIFIED or PENDING; never the number. */
   getAadhaarStatus: (employeeId) =>
     new Promise((resolve, reject) => {

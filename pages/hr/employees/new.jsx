@@ -19,6 +19,7 @@ import {
   Divider,
   Badge,
   Heading,
+  Avatar,
   useToast,
 } from "@chakra-ui/react";
 import GlobalWrapper from "../../../components/globalWrapper/globalWrapper";
@@ -41,6 +42,7 @@ import {
 } from "../../../util/employmentClassification";
 import HrHelper from "../../../helper/hr";
 import { ACCEPT as AADHAAR_COPY_ACCEPT, aadhaarCopyFileError } from "../../../util/aadhaarCopy";
+import { resizeToDataUri, ACCEPTED_TYPES as PHOTO_TYPES } from "../../../util/employeePhoto";
 import { duplicateSummary } from "../../../util/hrStatus";
 import {
   ONBOARDING_STAGES,
@@ -180,6 +182,8 @@ function AddEmployee() {
     qualification: "",
     additional_course: "",
     previous_experience: "",
+    // The photo, as the resized JPEG data URI the profile stores. Compulsory.
+    employee_image: "",
   });
 
   const [duplicates, setDuplicates] = useState(null);
@@ -272,6 +276,20 @@ function AddEmployee() {
     }
     setAadhaarSkipped(true);
     leaveAadhaar();
+  };
+
+  /** The photo is resized to the same small JPEG the profile stores. */
+  const choosePhoto = async (event) => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const dataUri = await resizeToDataUri(file);
+      setForm((f) => ({ ...f, employee_image: dataUri }));
+      setErrors((current) => (current.employee_image ? { ...current, employee_image: undefined } : current));
+    } catch (err) {
+      setErrors((current) => ({ ...current, employee_image: (err && err.message) || "That photo could not be used." }));
+    }
   };
 
   const chooseAadhaarCopy = (event) => {
@@ -504,6 +522,32 @@ function AddEmployee() {
           {/* ============================================ 2. Personal ==== */}
           {stageKey === "personal" ? (
             <Stack spacing={4}>
+              <FormControl isRequired isInvalid={Boolean(errors.employee_image)}>
+                <FormLabel fontSize="sm">Photo</FormLabel>
+                <Stack direction="row" spacing={4} align="center">
+                  <Avatar size="lg" name={form.employee_name || undefined} src={form.employee_image || undefined} />
+                  <Stack spacing={1}>
+                    <Button size="sm" variant="outline" as="label" cursor="pointer" alignSelf="flex-start">
+                      {form.employee_image ? "Change photo" : "Take or upload photo"}
+                      <input
+                        type="file"
+                        accept={PHOTO_TYPES.join(",")}
+                        onChange={choosePhoto}
+                        style={{ display: "none" }}
+                      />
+                    </Button>
+                    {errors.employee_image ? (
+                      <FormErrorMessage fontSize="xs" mt={0}>
+                        {errors.employee_image}
+                      </FormErrorMessage>
+                    ) : (
+                      <FormHelperText fontSize="xs" mt={0}>
+                        Compulsory. A clear photo of the employee's face.
+                      </FormHelperText>
+                    )}
+                  </Stack>
+                </Stack>
+              </FormControl>
               <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
                 <FormControl isRequired isInvalid={Boolean(errors.employee_name)}>
                   <FormLabel fontSize="sm">Name</FormLabel>

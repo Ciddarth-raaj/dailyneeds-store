@@ -33,9 +33,9 @@ import { resizeToDataUri, ACCEPTED_TYPES } from "../../../util/employeePhoto";
  * carried on every subsequent read of the profile; what is stored is a
  * 512-pixel JPEG of about thirty kilobytes.
  *
- * NO PHOTO IS NOT AN ERROR STATE. Chakra draws the initials from the name,
- * which is what almost every employee will show and is a perfectly good
- * answer.
+ * THE PHOTO IS COMPULSORY. An employee without one is shown in red as
+ * missing it, and a photo can be changed but not removed. Chakra still draws
+ * the initials in the meantime.
  */
 function EmployeePhotoHeader({ employee = {}, canEdit = false, onSave, saving = false, toast }) {
   const inputRef = useRef(null);
@@ -70,14 +70,6 @@ function EmployeePhotoHeader({ employee = {}, canEdit = false, onSave, saving = 
     }
   };
 
-  const remove = async () => {
-    setBusy(true);
-    try {
-      await onSave({ employee_image: "" });
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <Stack direction="row" spacing={4} align="center">
@@ -132,12 +124,12 @@ function EmployeePhotoHeader({ employee = {}, canEdit = false, onSave, saving = 
             >
               {photo ? "Change photo" : "Upload photo"}
             </Button>
-            {photo ? (
-              <Button size="xs" variant="ghost" colorScheme="red" onClick={remove} isDisabled={busy || saving}>
-                Remove
-              </Button>
-            ) : null}
           </Stack>
+        ) : null}
+        {!photo ? (
+          <Text fontSize="xs" color="red.600" fontWeight="semibold" mt={1}>
+            Photo missing - it is compulsory.
+          </Text>
         ) : null}
         {canEdit ? (
           <Text fontSize="10px" color="gray.500" mt={1}>
