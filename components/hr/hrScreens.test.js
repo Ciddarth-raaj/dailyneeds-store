@@ -134,7 +134,8 @@ test("`aadhaar_number` appears ONLY as the outbound request field, never rendere
   const code = codeOf(aadhaarModal);
   const uses = code.match(/aadhaar_number/g) || [];
   assert.strictEqual(uses.length, 1, "exactly one use: the POST payload");
-  assert.match(code, /aadhaar_number: aadhaar\.replace/);
+  assert.match(code, /aadhaar_number: String\(digits\)\.replace/);
+  assert.match(code, /const numberPayload = \(digits = aadhaar\) =>/);
 
   // The typed number is bound to its own <Input> - that is the controlled
   // input, and is both necessary and safe. What must never happen is the
@@ -155,7 +156,7 @@ test("`aadhaar_number` appears ONLY as the outbound request field, never rendere
 
 test("the Aadhaar number is sent, never stored or logged", () => {
   // The modal holds it in local state only long enough to POST it.
-  assert.match(aadhaarModal, /aadhaar_number: aadhaar\.replace/);
+  assert.match(aadhaarModal, /aadhaar_number: String\(digits\)\.replace/);
   assert.match(aadhaarModal, /setAadhaar\(""\)/, "the number is dropped once DigiLocker is started");
   assert.ok(!/console\.log/.test(aadhaarModal), "nothing here is logged");
   assert.ok(!/localStorage/.test(aadhaarModal), "and nothing is persisted");

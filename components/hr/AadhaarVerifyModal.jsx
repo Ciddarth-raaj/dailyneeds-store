@@ -20,6 +20,8 @@ import HrHelper from "../../helper/hr";
 import { aadhaarOutcome } from "../../util/hrStatus";
 import AadhaarQrScanner from "./AadhaarQrScanner";
 import AadhaarNumberOcr from "./AadhaarNumberOcr";
+import { decodeQr, imageFromFile, preloadDecoders } from "../../util/qrDecode";
+import { readAadhaarNumbers } from "../../util/aadhaarImageRead";
 import { formatAadhaar } from "../../util/aadhaarOcr";
 
 /**
@@ -60,6 +62,11 @@ import { formatAadhaar } from "../../util/aadhaarOcr";
  * TWO WAYS TO VERIFY, chosen after the number and consent:
  *
  *   digilocker  as above
+ *   xerox       HR gives ONE photo or scan of the Aadhaar xerox - which is
+ *               what usually arrives. The number is read by OCR and the QR
+ *               decoded from that same image, both in the browser, and it
+ *               then goes exactly the QR way below. A QR too faded to read is
+ *               said plainly: the xerox can still be the Aadhaar copy.
  *   qr          HR scans the Aadhaar's large Secure QR (camera or photo).
  *               The server checks UIDAI's signature and that the QR's last
  *               four match the number. HR is then shown the QR's photo and
@@ -95,6 +102,8 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, employeeName, employe
     setError(null);
     setBusy(false);
     setPhotoMatches(false);
+    setPendingQr(null);
+    setXeroxStatus(null);
   };
 
   const close = () => {
@@ -106,7 +115,10 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, employeeName, employe
   const failed = (res) => res && res.code && res.code !== 200;
 
   /** The ONE place the number is put into a request, for either method. */
-  const numberPayload = () => ({ aadhaar_number: aadhaar.replace(/\s/g, ""), consent_given: true });
+  const numberPayload = (digits = aadhaar) => ({
+    aadhaar_number: String(digits).replace(/\s/g, ""),
+    consent_given: true,
+  });
 
   const initiate = async () => {
     setError(null);
@@ -149,11 +161,11 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, employeeName, employe
     setStep("qr");
   };
 
-  const verifyQr = async (qrText) => {
+  const verifyQr = async (qrText, digits) => {
     setError(null);
     setBusy(true);
     try {
-      const payload = { ...numberPayload(), qr_data: qrText };
+      const payload = { ...numberPayload(digits), qr_data: qrText };
       const res = employeeId
         ? await HrHelper.verifyAadhaarQrForEmployee(employeeId, payload)
         : await HrHelper.verifyAadhaarQr(payload);
@@ -169,6 +181,60 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, employeeName, employe
     } catch (err) {
       setError("Could not reach the server. Try again in a moment.");
     } finally {
+      setBusy(false);
+    }
+  };
+
+  const [xeroxStatus, setXeroxStatus] = useState(null);
+  const [pendingQr, setPendingQr] = useState(null);
+  const xeroxInput = React.useRef(null);
+
+  /**
+   * VERIFY FROM THE AADHAAR XEROX: one image -> the number (OCR) and the QR,
+   * read together, then the ordinary QR verification. A number HR has
+   * already typed is used as it is; otherwise the one read off the xerox.
+   */
+  const verifyFromXerox = async (event) => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    setError(null);
+    setNotice(null);
+    setPendingQr(null);
+    if (!consent) {
+      setError("The employee's consent is required before an Aadhaar can be verified.");
+      return;
+    }
+    setBusy(true);
+    try {
+      setXeroxStatus("Reading the QR and the number on the xerox...");
+      const image = await imageFromFile(file);
+      const typed = aadhaar.replace(/\s/g, "");
+      const [qrText, numbers] = await Promise.all([
+        decodeQr(image),
+        /^\d{12}$/.test(typed) ? Promise.resolve([typed]) : readAadhaarNumbers(image),
+      ]);
+      const digits = numbers[0] || null;
+      if (digits && !typed) setAadhaar(formatAadhaar(digits));
+      if (!qrText) {
+        setError(
+          "The QR on this xerox could not be read - photocopies often blur it. Take a closer, sharper photo of just the QR, " +
+            "or verify through DigiLocker. The xerox itself can still be uploaded as the Aadhaar copy, which also meets the requirement."
+        );
+        return;
+      }
+      if (!digits) {
+        setPendingQr(qrText);
+        setNotice("The QR was read, but not the 12-digit number. Type the number above, then click Verify with this QR.");
+        return;
+      }
+      setXeroxStatus("Checking the QR with UIDAI's signature...");
+      setBusy(false);
+      await verifyQr(qrText, digits);
+    } catch (err) {
+      setError((err && err.message) || "The xerox could not be read.");
+    } finally {
+      setXeroxStatus(null);
       setBusy(false);
     }
   };
@@ -253,6 +319,33 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, employeeName, employe
               being verified for employment onboarding.
             </Text>
           </Checkbox>
+          <Box borderWidth="1px" borderRadius="md" p={3} bg="purple.50">
+            <Text fontSize="sm" fontWeight="semibold">
+              Have the Aadhaar xerox?
+            </Text>
+            <Text fontSize="xs" color="gray.600" mb={2}>
+              Take or upload one clear photo or scan of the xerox. The number and the QR are read from it on this
+              device, and the QR is checked with UIDAI.
+            </Text>
+            <Button
+              size="sm"
+              colorScheme="purple"
+              onClick={() => {
+                preloadDecoders();
+                if (xeroxInput.current) xeroxInput.current.click();
+              }}
+              isLoading={busy && Boolean(xeroxStatus)}
+              loadingText="Reading the xerox"
+            >
+              Verify from Aadhaar xerox
+            </Button>
+            <Input ref={xeroxInput} type="file" accept="image/*" display="none" onChange={verifyFromXerox} />
+            {xeroxStatus ? (
+              <Text fontSize="xs" color="gray.600" mt={2}>
+                {xeroxStatus}
+              </Text>
+            ) : null}
+          </Box>
         </>
       ) : null}
 
@@ -357,9 +450,26 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, employeeName, employe
       <Button variant="ghost" mr={3} onClick={close} size="sm">
         Cancel
       </Button>
+      {step === "enter" && pendingQr ? (
+        <Button
+          colorScheme="purple"
+          size="sm"
+          mr={2}
+          isLoading={busy}
+          onClick={() => {
+            if (!/^\d{12}$/.test(aadhaar.replace(/\s/g, ""))) {
+              setError("Enter the 12-digit Aadhaar number first.");
+              return;
+            }
+            verifyQr(pendingQr);
+          }}
+        >
+          Verify with this QR
+        </Button>
+      ) : null}
       {step === "enter" ? (
         <>
-          <Button colorScheme="purple" size="sm" mr={2} onClick={startQr}>
+          <Button colorScheme="purple" variant="outline" size="sm" mr={2} onClick={startQr}>
             Scan Aadhaar QR
           </Button>
           <Button colorScheme="purple" variant="outline" size="sm" isLoading={busy} onClick={initiate}>
