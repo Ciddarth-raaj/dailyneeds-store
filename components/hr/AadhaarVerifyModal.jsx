@@ -19,6 +19,8 @@ import CustomModal from "../CustomModal";
 import HrHelper from "../../helper/hr";
 import { aadhaarOutcome } from "../../util/hrStatus";
 import AadhaarQrScanner from "./AadhaarQrScanner";
+import AadhaarNumberOcr from "./AadhaarNumberOcr";
+import { formatAadhaar } from "../../util/aadhaarOcr";
 
 /**
  * Stage 0C / C3 — Aadhaar verification through DigiLocker, used from two
@@ -239,6 +241,7 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, employeeName, employe
               autoComplete="off"
               maxLength={14}
             />
+            <AadhaarNumberOcr onNumber={(digits) => setAadhaar(formatAadhaar(digits))} isDisabled={busy} />
             <FormHelperText>
               Then either scan the large QR on their Aadhaar, or have them confirm it on DigiLocker
               with an OTP. The number is encrypted and never shown again - only the last four digits.
