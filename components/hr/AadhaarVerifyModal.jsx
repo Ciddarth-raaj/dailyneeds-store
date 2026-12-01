@@ -20,7 +20,7 @@ import HrHelper from "../../helper/hr";
 import { aadhaarOutcome } from "../../util/hrStatus";
 import AadhaarQrScanner from "./AadhaarQrScanner";
 import { decodeQr, imageFromFile, preloadDecoders } from "../../util/qrDecode";
-import { readAadhaarText } from "../../util/aadhaarImageRead";
+import { readAadhaarText, toJpegFile } from "../../util/aadhaarImageRead";
 import { formatAadhaar } from "../../util/aadhaarOcr";
 import { parseAadhaarText, mergeAadhaarFields } from "../../util/aadhaarOcrFields";
 import { aadhaarCopyFileError } from "../../util/aadhaarCopy";
@@ -71,8 +71,13 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const frontInput = useRef(null);
-  const backInput = useRef(null);
+  // Two ways in for each side: the camera itself, or a photo already taken.
+  // `capture` is what makes a phone open its camera; without it (and with a
+  // narrow `accept`) Android goes straight to the gallery.
+  const frontCamera = useRef(null);
+  const frontGallery = useRef(null);
+  const backCamera = useRef(null);
+  const backGallery = useRef(null);
 
   const reset = () => {
     setStep("photo");
@@ -119,18 +124,27 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
     if (!file) return;
     setError(null);
     setNotice(null);
-    const local = aadhaarCopyFileError(file);
-    if (local) {
-      setError(local);
-      return;
-    }
     preloadDecoders();
     setBusy(true);
     setReading("Checking it is an Aadhaar, and reading the number and details...");
     try {
-      const image = await imageFromFile(file);
+      let image;
+      try {
+        image = await imageFromFile(file);
+      } catch (err) {
+        setError("That photo could not be opened. Take it again with Take photo.");
+        return;
+      }
+      // Whatever the phone gave, the copy is a JPEG of a sensible size. The
+      // QR and the text are read from the full-size original.
+      const jpeg = await toJpegFile(image, file.name || "aadhaar.jpg");
+      const local = aadhaarCopyFileError(jpeg);
+      if (local) {
+        setError(local);
+        return;
+      }
       const [check, text, qr] = await Promise.all([
-        HrHelper.checkAadhaarCopy(file).catch(() => null),
+        HrHelper.checkAadhaarCopy(jpeg).catch(() => null),
         readAadhaarText(image).catch(() => ""),
         decodeQr(image).catch(() => null),
       ]);
@@ -138,7 +152,7 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
         setError((check && check.msg) || "This does not look like an Aadhaar card. Take a clear photo of the Aadhaar.");
         return;
       }
-      setCopy({ file, last4: check.last4 || null });
+      setCopy({ file: jpeg, last4: check.last4 || null });
       absorb(text, qr);
       if (qr) setNotice("The QR was also read from this photo - it will be checked in the next step.");
     } catch (err) {
@@ -288,24 +302,47 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
               <Button
                 size="sm"
                 colorScheme="purple"
-                onClick={() => frontInput.current && frontInput.current.click()}
+                onClick={() => frontCamera.current && frontCamera.current.click()}
                 isDisabled={busy}
               >
-                {copy ? "Retake photo" : "Take / upload photo"}
+                {copy ? "Retake photo" : "Take photo"}
               </Button>
-              {copy ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => frontGallery.current && frontGallery.current.click()}
+                isDisabled={busy}
+              >
+                Choose from gallery
+              </Button>
+            </Stack>
+            {copy ? (
+              <Stack direction={{ base: "column", sm: "row" }} spacing={2} mt={2}>
+                <Text fontSize="xs" color="gray.600" alignSelf="center">
+                  Card back side (optional, for the address):
+                </Text>
                 <Button
-                  size="sm"
+                  size="xs"
                   variant="outline"
-                  onClick={() => backInput.current && backInput.current.click()}
+                  onClick={() => backCamera.current && backCamera.current.click()}
                   isDisabled={busy}
                 >
-                  Add back side (optional)
+                  Take photo
                 </Button>
-              ) : null}
-            </Stack>
-            <Input ref={frontInput} type="file" accept="image/jpeg,image/png" display="none" onChange={readFront} />
-            <Input ref={backInput} type="file" accept="image/jpeg,image/png" display="none" onChange={readBack} />
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => backGallery.current && backGallery.current.click()}
+                  isDisabled={busy}
+                >
+                  From gallery
+                </Button>
+              </Stack>
+            ) : null}
+            <Input ref={frontCamera} type="file" accept="image/*" capture="environment" display="none" onChange={readFront} />
+            <Input ref={frontGallery} type="file" accept="image/*" display="none" onChange={readFront} />
+            <Input ref={backCamera} type="file" accept="image/*" capture="environment" display="none" onChange={readBack} />
+            <Input ref={backGallery} type="file" accept="image/*" display="none" onChange={readBack} />
             {reading ? (
               <Stack direction="row" align="center" spacing={2} mt={2}>
                 <Spinner size="xs" />

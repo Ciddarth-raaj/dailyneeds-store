@@ -240,7 +240,9 @@ test("Aadhaar is compulsory, in TWO STEPS: the photo (the Aadhaar copy), then th
   assert.match(add, /const required = form\.employee_name\.trim\(\) && form\.date_of_joining/);
   // And the dialog: the server checks the photo IS an Aadhaar before it is kept.
   const modal = read("components/hr/AadhaarVerifyModal.jsx");
-  assert.match(modal, /HrHelper\.checkAadhaarCopy\(file\)[\s\S]{0,600}setCopy\(\{ file, last4/);
+  assert.match(modal, /HrHelper\.checkAadhaarCopy\(jpeg\)[\s\S]{0,600}setCopy\(\{ file: jpeg, last4/);
+  // The phone's CAMERA must open, not only the gallery: `capture` on its own input.
+  assert.match(modal, /accept="image\/\*" capture="environment"/);
   assert.match(modal, /QR not readable - continue/);
 });
 
