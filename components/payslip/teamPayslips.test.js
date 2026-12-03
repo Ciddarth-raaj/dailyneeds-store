@@ -49,14 +49,44 @@ test("a refusal is a message, never an empty team", () => {
   assert.match(u.failureMessage(null), /server/);
 });
 
-test("the page is gated, view only, and never names a manager", () => {
+test("the page is gated, never names a manager, and downloads only through the helper", () => {
   const page = code(read("pages/payroll/team-payslips.jsx"));
   assert.match(page, /permissionKey=\{\["view_team_payslips"\]\}/);
-  assert.ok(!/download|pdf|print|export/i.test(page.replace(/export default/g, "")), "no download / print");
   assert.ok(!/manager_employee_id|managerEmployeeId/.test(page));
+  assert.ok(!/API\./.test(page), "the page calls no endpoint directly");
+  assert.match(page, /TeamPayslipHelper\.download\(batch, year, month\)/);
+  assert.match(page, /batch_size: 25/);
   const helper = code(read("helper/teamPayslip.js"));
-  assert.ok(!/API\.(post|put|patch|delete)/.test(helper), "read only");
+  assert.deepEqual(helper.match(/API\.(get|post|put|patch|delete)\("[^"]+"/g), [
+    'API.get("/team/payslips"',
+    'API.get("/team/payslips/detail"',
+    'API.post("/team/payslips/download"',
+  ]);
   assert.ok(!/manager/i.test(helper.replace(/teamPayslip/g, "")));
+});
+
+test("only published rows can be selected; select-all toggles the visible ones", () => {
+  const rows = [
+    { employee_id: 101, published: true },
+    { employee_id: 102, published: false },
+    { employee_id: 103, published: true },
+  ];
+  assert.deepEqual(u.selectableIds(rows), [101, 103]);
+  let sel = u.toggleAll(new Set(), rows);
+  assert.deepEqual([...sel].sort(), [101, 103]);
+  sel = u.toggleAll(sel, rows);
+  assert.equal(sel.size, 0);
+  // A hidden selection survives select-all over the rows on screen.
+  sel = u.toggleAll(new Set([999]), rows);
+  assert.ok(sel.has(999) && sel.has(101));
+  sel = u.toggleOne(sel, "101");
+  assert.ok(!sel.has(101));
+});
+
+test("zip name and base64 bytes", () => {
+  assert.equal(u.teamZipName(2026, 10), "Payslips_Team_October_2026.zip");
+  assert.equal(u.teamZipName(2026, 10, false), "Payslips_Team_October_2026_INCOMPLETE.zip");
+  assert.deepEqual([...u.base64ToBytes(Buffer.from("%PDF").toString("base64"))], [37, 80, 68, 70]);
 });
 
 test("the menu entry and the permission label exist", () => {

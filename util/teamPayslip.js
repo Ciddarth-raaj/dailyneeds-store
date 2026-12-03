@@ -71,7 +71,49 @@ function failureMessage(res) {
   return res.msg || "Something went wrong";
 }
 
+/** Only published rows can be selected for download. */
+const selectableIds = (rows) => (rows || []).filter((r) => r && r.published).map((r) => Number(r.employee_id));
+
+/**
+ * Toggle "select all" over the rows on screen: if every selectable visible row
+ * is already selected, clear them; otherwise add them all. Rows selected but
+ * hidden by the search are kept.
+ */
+function toggleAll(selected, visibleRows) {
+  const ids = selectableIds(visibleRows);
+  const next = new Set(selected);
+  const allOn = ids.length > 0 && ids.every((id) => next.has(id));
+  ids.forEach((id) => (allOn ? next.delete(id) : next.add(id)));
+  return next;
+}
+
+function toggleOne(selected, id) {
+  const next = new Set(selected);
+  const n = Number(id);
+  if (next.has(n)) next.delete(n);
+  else next.add(n);
+  return next;
+}
+
+/** "Payslips_Team_October_2026.zip" (with "_INCOMPLETE" when something was left out). */
+function teamZipName(year, month, complete = true) {
+  return `Payslips_Team_${MONTHS[Number(month) - 1] || "Month"}_${year}${complete ? "" : "_INCOMPLETE"}.zip`;
+}
+
+/** A base64 PDF as raw bytes, for a Blob. */
+function base64ToBytes(b64) {
+  const bin = typeof atob === "function" ? atob(b64) : Buffer.from(b64, "base64").toString("binary");
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
 module.exports = {
+  selectableIds,
+  toggleAll,
+  toggleOne,
+  teamZipName,
+  base64ToBytes,
   defaultPeriod,
   recentMonths,
   periodKey,
