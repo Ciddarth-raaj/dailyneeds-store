@@ -115,6 +115,9 @@ export const PERMISSIONS = {
     // bulk update) record a joining date OLDER than 30 days - with a reason,
     // audited. Granted to nobody by its migration; listed so it can be granted.
     employee_joining_date_historical_correction: "Historical Joining Date Correction",
+    // HR only: correct a wrongly entered resignation date. Granted to nobody
+    // by its migration; grant it to HR's designation.
+    employee_resignation_date_correction: "Correct Resignation Date",
     // M1. The two employee-master sections after a store manager's four
     // onboarding stages, each grantable on its own. Both sit on top of the
     // sensitive-edit pair, which stays out of this matrix on purpose.

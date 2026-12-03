@@ -530,12 +530,13 @@ function lifecycleActions({ isActive, permissions = [], isAdmin = false }) {
 }
 
 /**
- * A wrongly entered resignation date is corrected by whoever may record a
- * resignation, and only for someone who has left. The backend refuses it when
- * a month the date touches already has its salary processed.
+ * A wrongly entered resignation date is corrected by HR only - holders of
+ * `employee_resignation_date_correction` - and only for someone who has left.
+ * The backend refuses it when a month the date touches already has its salary
+ * processed.
  */
 function canCorrectResignationDate({ isActive, permissions = [], isAdmin = false }) {
-  return !isActive && (isAdmin || has(permissions, "employee_resign"));
+  return !isActive && (isAdmin || has(permissions, "employee_resignation_date_correction"));
 }
 
 /**

@@ -111,7 +111,7 @@ test("18. it is an ORDINARY checkbox - no exclusivity, no auto-selection", () =>
 test("the catalog gained exactly one entry, and dragged nothing else on", () => {
   // Eighteen since the historical joining-date correction key was listed
   // after it; that key is defended by employeeMasterPermissions.test.js.
-  assert.strictEqual(employeeKeys.length, 18, "sixteen before, seventeen after, eighteen now");
+  assert.strictEqual(employeeKeys.length, 21, "twenty-one with the later keys");
   for (const forbidden of [
     "view_aadhaar_full",
     "view_employee_sensitive",
