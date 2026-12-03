@@ -230,6 +230,23 @@ const hr = {
         .catch(reject);
     }),
 
+  /**
+   * POST /hr/employee/:id/resignation-date — employee_resign.
+   *
+   * Corrects a wrongly entered resignation date of an employee who has
+   * already left. Refused (409) when the salary of the month either date
+   * touches is already processed.
+   */
+  correctResignationDate: (employeeId, resignationDate, correctionReason) =>
+    new Promise((resolve, reject) => {
+      API.post(`/hr/employee/${employeeId}/resignation-date`, {
+        resignation_date: resignationDate,
+        correction_reason: correctionReason,
+      })
+        .then((res) => resolve(res.data))
+        .catch(reject);
+    }),
+
   /** POST /hr/employee/:id/rejoin — employee_rejoin. Same permanent employee_id. */
   rejoinEmployee: (employeeId, payload) =>
     new Promise((resolve, reject) => {

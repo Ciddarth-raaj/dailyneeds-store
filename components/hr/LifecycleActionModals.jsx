@@ -176,6 +176,108 @@ export function ResignModal({ isOpen, onClose, employee, onDone }) {
   );
 }
 
+/**
+ * CORRECT A WRONGLY ENTERED RESIGNATION DATE. The employee stays resigned;
+ * only the date moves. The backend refuses a date in a month whose salary is
+ * already processed, and refuses the correction when a processed salary was
+ * paid with the old date - its message is shown as it comes.
+ */
+export function CorrectResignationDateModal({ isOpen, onClose, employee, currentDate, onDone }) {
+  const toast = useToast();
+  const [date, setDate] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setDate(currentDate || "");
+      setReason("");
+      setError(null);
+    }
+  }, [isOpen, currentDate]);
+
+  const submit = async () => {
+    setError(null);
+    if (!date) {
+      setError("The correct last working date is required.");
+      return;
+    }
+    if (date === currentDate) {
+      setError("That is already the recorded resignation date.");
+      return;
+    }
+    if (!reason.trim()) {
+      setError("Say why the date is being corrected.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await HrHelper.correctResignationDate(employee.employee_id, date, reason.trim());
+      if (res && res.code && res.code !== 200) {
+        setError(res.msg || "Could not correct the resignation date.");
+        return;
+      }
+      toast({ title: "Resignation date corrected", status: "success", duration: 4000 });
+      onDone();
+      onClose();
+    } catch (err) {
+      setError("Could not reach the server.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <CustomModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Correct resignation date — ${employee.employee_name}`}
+      size="md"
+      isCentered
+      footer={
+        <>
+          <Button variant="ghost" mr={3} size="sm" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button colorScheme="blue" size="sm" isLoading={busy} onClick={submit}>
+            Save corrected date
+          </Button>
+        </>
+      }
+    >
+      <Stack spacing={3} fontSize="sm">
+        {error ? (
+          <Alert status="error" fontSize="sm">
+            <AlertIcon />
+            {error}
+          </Alert>
+        ) : null}
+        <Text>
+          Recorded resignation date: <b>{currentDate ? displayDate(currentDate) : "not recorded"}</b>
+        </Text>
+        <FormControl isRequired>
+          <FormLabel fontSize="sm">Correct last working date</FormLabel>
+          <Input type="date" size="sm" value={date} onChange={(e) => setDate(e.target.value)} />
+          <FormHelperText>
+            Cannot be in the future, or in a month whose salary is already processed.
+          </FormHelperText>
+        </FormControl>
+        <FormControl isRequired>
+          <FormLabel fontSize="sm">Reason for correction</FormLabel>
+          <Textarea
+            size="sm"
+            value={reason}
+            maxLength={500}
+            placeholder="e.g. Entered October by mistake instead of November"
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </FormControl>
+      </Stack>
+    </CustomModal>
+  );
+}
+
 export function RejoinModal({ isOpen, onClose, employee, lifecycle, onDone }) {
   const toast = useToast();
   const [date, setDate] = useState("");
@@ -426,4 +528,4 @@ export function HistoricalJoiningDateModal({ isOpen, onClose, employee, currentJ
   );
 }
 
-export default { ResignModal, RejoinModal, HistoricalJoiningDateModal };
+export default { ResignModal, RejoinModal, HistoricalJoiningDateModal, CorrectResignationDateModal };

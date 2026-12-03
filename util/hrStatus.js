@@ -530,6 +530,15 @@ function lifecycleActions({ isActive, permissions = [], isAdmin = false }) {
 }
 
 /**
+ * A wrongly entered resignation date is corrected by whoever may record a
+ * resignation, and only for someone who has left. The backend refuses it when
+ * a month the date touches already has its salary processed.
+ */
+function canCorrectResignationDate({ isActive, permissions = [], isAdmin = false }) {
+  return !isActive && (isAdmin || has(permissions, "employee_resign"));
+}
+
+/**
  * Rejoin needs the previous period's end date only when the backend does not
  * already know it - the 93 historical rows with an unknown end. Asking for it
  * unconditionally would be noise; inventing it would be worse.
@@ -745,6 +754,7 @@ module.exports = {
   mayManuallyApproveAadhaar,
   bankActions,
   lifecycleActions,
+  canCorrectResignationDate,
   rejoinNeedsPreviousEnd,
   confidenceBadge,
   duplicateSummary,

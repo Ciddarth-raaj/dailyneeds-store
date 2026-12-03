@@ -18,6 +18,7 @@ import {
   ResignModal,
   RejoinModal,
   HistoricalJoiningDateModal,
+  CorrectResignationDateModal,
 } from "../../../components/hr/LifecycleActionModals";
 import { canCorrectJoiningDateHistorically } from "../../../util/joiningDateWindow";
 import AadhaarSection from "../../../components/hr/profile/AadhaarSection";
@@ -54,6 +55,7 @@ import {
   canVerifyExistingAadhaar,
   mayManuallyApproveAadhaar,
   lifecycleActions,
+  canCorrectResignationDate,
   currentPlacement,
 } from "../../../util/hrStatus";
 import { loadSection, dataOf } from "../../../util/sectionLoad";
@@ -243,6 +245,7 @@ function EmployeeProfile() {
   const [copyVersion, setCopyVersion] = useState(0);
   const [resignOpen, setResignOpen] = useState(false);
   const [rejoinOpen, setRejoinOpen] = useState(false);
+  const [resignDateOpen, setResignDateOpen] = useState(false);
   const [historicalOpen, setHistoricalOpen] = useState(false);
   const [bankEditOpen, setBankEditOpen] = useState(false);
 
@@ -784,6 +787,13 @@ function EmployeeProfile() {
   const { canResign, canRejoin } = lifecycle
     ? lifecycleActions({ isActive: lifecycle.is_active, permissions, isAdmin })
     : { canResign: false, canRejoin: false };
+  // The latest period's end is the recorded resignation date being corrected.
+  const latestPeriod = periodCount > 0 ? lifecycle.periods[periodCount - 1] : null;
+  const canFixResignDate =
+    Boolean(lifecycle) &&
+    latestPeriod !== null &&
+    latestPeriod.period_state === "closed" &&
+    canCorrectResignationDate({ isActive: lifecycle.is_active, permissions, isAdmin });
 
   return (
     <GlobalWrapper title={identity.employee_name || "Employee"}>
@@ -800,6 +810,11 @@ function EmployeeProfile() {
             {canRejoin ? (
               <Button size="sm" colorScheme="green" onClick={() => setRejoinOpen(true)}>
                 Rejoin
+              </Button>
+            ) : null}
+            {canFixResignDate ? (
+              <Button size="sm" variant="outline" onClick={() => setResignDateOpen(true)}>
+                Correct resignation date
               </Button>
             ) : null}
             {/* CONFIDENTIAL exit record: offered once the employee has ever left. */}
@@ -1121,6 +1136,15 @@ function EmployeeProfile() {
             employee={lifecycle}
             onDone={load}
           />
+          {canFixResignDate ? (
+            <CorrectResignationDateModal
+              isOpen={resignDateOpen}
+              onClose={() => setResignDateOpen(false)}
+              employee={lifecycle}
+              currentDate={latestPeriod.ended_on || ""}
+              onDone={load}
+            />
+          ) : null}
           <RejoinModal
             isOpen={rejoinOpen}
             onClose={() => setRejoinOpen(false)}
