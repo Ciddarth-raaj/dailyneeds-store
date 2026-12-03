@@ -84,7 +84,7 @@ test("3. a row or card expands inline - no separate detail page and no View butt
 test("4. existing and proposed punches are shown; 5. reason and attendance metrics are shown", () => {
   assert.match(detail, /label=\{isOt \? "Punches" : "Existing punches"\}/);
   assert.match(detail, /label="Proposed missing punch"/);
-  assert.match(detail, /clock\(row\.proposed_punch_time\)/);
+  assert.match(detail, /clock12\(row\.proposed_punch_time\)/);
   assert.match(detail, /label="Employee reason"/);
   for (const m of ['label="NRM"', 'label="Worked"', 'label="Shortage"']) assert.match(detail, new RegExp(m), m);
   assert.match(detail, /label="Employee"/);
@@ -420,4 +420,15 @@ test("Approvals: the screen pages - it shows 'Showing N of M' and loads the next
   assert.match(approval, /Showing \{rows\.length\} of \{total\}/);
   assert.match(approval, /getApprovals\(\{\s*request_type: type,\s*status,\s*\.\.\.queryFilters,\s*offset: rows\.length,?\s*\}\)/);
   assert.match(approval, /Load more/);
+});
+
+test("approvers see punch and proposed punch times with AM / PM", () => {
+  const { clock12 } = require("../../util/attendanceV2");
+  assert.equal(clock12("2026-11-26 22:03:00"), "10:03 PM");
+  assert.equal(clock12("06:00"), "06:00 AM");
+  assert.equal(clock12("00:15:00"), "12:15 AM");
+  assert.equal(clock12("12:00"), "12:00 PM");
+  const queue = read("components/attendance/ApprovalQueue.jsx");
+  assert.match(queue, /time: clock12\(p\.io_time\)/);
+  assert.doesNotMatch(queue, /[^2]clock\(row\.proposed_punch_time\)/);
 });
