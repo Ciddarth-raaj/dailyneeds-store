@@ -15,7 +15,7 @@ import {
 } from "@chakra-ui/react";
 import CustomModal from "../CustomModal";
 import AttendanceHelper from "../../helper/attendance";
-import { apiMessage, displayDate, isOk } from "../../util/attendanceV2";
+import { apiMessage, clock12, displayDate, isOk } from "../../util/attendanceV2";
 
 /**
  * Void Punch - the confirmation.
@@ -84,7 +84,7 @@ export default function VoidPunchModal({ punch, isOpen, onClose, onVoided }) {
   };
 
   const date = punch.attendance_date || (punch.io_time ? String(punch.io_time).slice(0, 10) : "");
-  const time = punch.io_time ? String(punch.io_time).slice(11, 16) : "";
+  const time = punch.io_time ? clock12(String(punch.io_time).slice(11, 19)) : "";
 
   return (
     <CustomModal

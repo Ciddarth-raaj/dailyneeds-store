@@ -11,6 +11,7 @@ import {
   dayIssue,
   presentBadge,
   isOutsideEmploymentDay,
+  clock12,
   dayPunchRows,
   otClaim,
   displayDate,
@@ -202,7 +203,7 @@ export default function AttendanceDayDetail({
                     textDecoration={p.effective_status === PUNCH_STATUS.VOIDED ? "line-through" : "none"}
                     color={p.excluded ? "gray.500" : undefined}
                   >
-                    {p.time}
+                    {clock12(p.io_time) || p.time}
                   </Text>
                   {p.direction ? (
                     <Badge colorScheme={p.direction === "IN" ? "green" : "gray"} fontSize="10px">
