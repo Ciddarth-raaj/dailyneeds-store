@@ -869,6 +869,16 @@ function clock(ioTime) {
   return m ? `${m[1]}:${m[2]}` : String(ioTime);
 }
 
+/** `hh:MM AM|PM` from `YYYY-MM-DD HH:MM:SS` (or `HH:MM:SS`), e.g. `10:03 PM`. */
+function clock12(ioTime) {
+  if (!ioTime) return "";
+  const m = /(\d{2}):(\d{2})(?::\d{2})?$/.exec(String(ioTime).trim());
+  if (!m) return String(ioTime);
+  const h = Number(m[1]);
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${String(h12).padStart(2, "0")}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+
 /**
  * Every effective punch of a day, in order, with its positional direction.
  *
@@ -1457,6 +1467,7 @@ module.exports = {
   formatOtClock,
   canRegularize,
   clock,
+  clock12,
   positionalPunches,
   punchSummary,
   formatMinutes,
