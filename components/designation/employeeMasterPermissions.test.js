@@ -228,10 +228,11 @@ test("4 & 5. every key that was offered before is still offered, unrenamed", () 
 test("7. the Employee module offers exactly one more permission than before", () => {
   // Sixteen after the Aadhaar STATUS key landed, seventeen after the
   // Aadhaar VERIFICATION key beside it, and eighteen after the historical
-  // joining-date correction key - one key added each time, none removed.
+  // joining-date correction key; then the Aadhaar manual-approval key, one
+  // more, and twenty-one with the resignation-date correction key.
   assert.strictEqual(
     employeeKeys.length,
-    18,
+    21,
     "one key added and none removed"
   );
   assert.ok(employeeKeys.includes("employee_joining_date_historical_correction"));

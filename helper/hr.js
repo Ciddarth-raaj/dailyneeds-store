@@ -231,7 +231,7 @@ const hr = {
     }),
 
   /**
-   * POST /hr/employee/:id/resignation-date — employee_resign.
+   * POST /hr/employee/:id/resignation-date — employee_resignation_date_correction (HR).
    *
    * Corrects a wrongly entered resignation date of an employee who has
    * already left. Refused (409) when the salary of the month either date
