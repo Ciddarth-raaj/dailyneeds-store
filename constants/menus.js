@@ -1337,6 +1337,17 @@ const HR_MENU = {
         selected: false,
         location: "/payroll/fnf",
       },
+      // Team Payslips - a reporting manager (the First Level approver in the
+      // Attendance Approver Setup) reads their direct reports' PUBLISHED
+      // payslips, stripped of bank / PAN / PF / ESI / advance / CTC by the
+      // server. One key: whose payslips it shows is decided by the server
+      // from the approver setup, not by this entry.
+      team_payslips: {
+        title: "Team Payslips",
+        permission: "view_team_payslips",
+        selected: false,
+        location: "/payroll/team-payslips",
+      },
     },
   },
   // HR > Reports - every HR report in one section: Payroll's month-wise

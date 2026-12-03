@@ -576,6 +576,10 @@ test("PAYROLL'S SCREENS EXIST, AND THE SALARY ONES ARE STILL ONLY ABOUT SALARY",
     "reports.jsx",
     "salary-approval.jsx",
     "salary-revision.jsx",
+    // Team Payslips: a reporting manager's read of their direct reports'
+    // published payslips (manager's copy). Not a salary screen - not in
+    // `payrollFiles` below.
+    "team-payslips.jsx",
   ]);
 
   // Payslips, net pay and bank payment are still later modules, and the salary

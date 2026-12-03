@@ -107,6 +107,8 @@ test("Employees, Department and Designation are all inside HR", () => {
     "/payroll/reports",
     "/payroll/salary-approval",
     "/payroll/salary-revision",
+    // Team Payslips: a reporting manager's direct reports, view only.
+    "/payroll/team-payslips",
     // HR > Reports: the Employee Master report catalogue and builder.
     "/reports/employee-master",
     "/reports/employee-master/new",
@@ -395,6 +397,8 @@ test("HR navigation still appears exactly once, and still holds its pages", () =
     "/payroll/reports",
     "/payroll/salary-approval",
     "/payroll/salary-revision",
+    // Team Payslips: a reporting manager's direct reports, view only.
+    "/payroll/team-payslips",
     // HR > Reports: the Employee Master report catalogue and builder.
     "/reports/employee-master",
     "/reports/employee-master/new",
@@ -462,6 +466,8 @@ test("HR > Payroll is the three salary screens and the Payrun, each behind ALL o
     "/payroll/payrun",
     "/payroll/salary-approval",
     "/payroll/salary-revision",
+    // Team Payslips: a reporting manager's direct reports, view only.
+    "/payroll/team-payslips",
   ]);
   // The Payroll Dashboard is the Payroll tab of /dashboard, not an entry here.
   assert.ok(!/title:\s*"Payroll Dashboard"/.test(pay));
@@ -530,12 +536,24 @@ test("HR > Payroll is the three salary screens and the Payrun, each behind ALL o
   // STILL NO MONTHLY PAYROLL. Payroll runs, payslips and bank payment are
   // later modules, and an entry that leads nowhere is a promise the navigation
   // cannot keep - the same rule that kept Payroll itself off the rail until M4.
+  //
+  // THE ONE PAYSLIP ENTRY is Team Payslips: a reporting manager's view-only
+  // read of their direct reports' PUBLISHED payslips, on its own single key.
+  // It is cut out here, pinned exactly, and the rule below still holds for
+  // everything else in the section.
+  const teamEntry = /team_payslips: \{[^{}]*\},/;
+  assert.match(
+    pay,
+    /team_payslips: \{\s*title: "Team Payslips",\s*permission: "view_team_payslips",\s*selected: false,\s*location: "\/payroll\/team-payslips",\s*\}/
+  );
+  const rest = pay.replace(teamEntry, "");
+  assert.ok(!rest.includes("team_payslips"), "the Team Payslips entry was cut out whole");
   for (const notYet of ["Payslip", "payslip", "Payroll Run", "payroll_run", "Bank Payment"]) {
-    assert.ok(!pay.includes(notYet), `Payroll must not list ${notYet} yet`);
+    assert.ok(!rest.includes(notYet), `Payroll must not list ${notYet} yet`);
   }
   // And it is not gated on the monthly-payroll keys it does not use.
   for (const unrelated of ["process_payroll", "hr_reports"]) {
-    assert.ok(!pay.includes(unrelated), `${unrelated} is not what these screens need`);
+    assert.ok(!rest.includes(unrelated), `${unrelated} is not what these screens need`);
   }
 
   assert.ok(hrMenu.includes("Attendance"), "HR must still contain Attendance");

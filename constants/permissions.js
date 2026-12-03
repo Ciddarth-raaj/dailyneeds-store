@@ -690,6 +690,7 @@ export const PERMISSIONS = {
   //   publish_payrun            release payslips
   //   unlock_payrun             reopen an approved or published payrun
   //   payroll_export_payslips   bulk-export a month's payslips
+  //   view_team_payslips        a reporting manager reads direct reports' payslips
   payroll: {
     view_payroll: "View Payroll (Payrun, Payroll Reports)",
     process_payroll: "Process Payroll (initialize / recalculate)",
@@ -699,6 +700,7 @@ export const PERMISSIONS = {
     publish_payrun: "Publish Payrun",
     unlock_payrun: "Unlock Payrun",
     payroll_export_payslips: "Export Payslips (bulk)",
+    view_team_payslips: "View Team Payslips (reporting manager: direct reports only, no bank / PF / ESI)",
   },
 
   fnf_settlement: {
