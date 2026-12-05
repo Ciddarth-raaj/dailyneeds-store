@@ -285,6 +285,9 @@ const HR_EDITABLE_FIELDS = [
   // break, so it belongs on the nullable list below rather than being sent
   // as the empty string.
   "extra_break_hours",
+  // BUS FARE PER PRESENT DAY, for Contract employees: paid to the contractor
+  // on the Cash Payment Excel, never salary. Blank clears it (no bus fare).
+  "bus_fare_per_day",
 ];
 
 /** Sent as integers; "" means "no change", not zero. */
@@ -298,7 +301,7 @@ const NUMERIC_HR_FIELDS = ["store_id", "department_id", "designation_id", "shift
  * the dropdown cannot render back. "Not recorded" is a state HR may return an
  * employee to, so an emptied dropdown is a real change and is sent as null.
  */
-const NULLABLE_HR_FIELDS = ["employment_type", "grade", "extra_break_hours"];
+const NULLABLE_HR_FIELDS = ["employment_type", "grade", "extra_break_hours", "bus_fare_per_day"];
 
 /**
  * The sensitive columns, and the key each one has in the `/employee/updatedata`

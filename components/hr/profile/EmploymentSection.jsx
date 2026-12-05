@@ -171,6 +171,7 @@ function EmploymentSection({
       // "" is blank, and `buildHrPatch` sends a blank as null - which is no
       // extra break at all, the state every employee starts in.
       extra_break_hours: employee.extra_break_hours ?? "",
+      bus_fare_per_day: employee.bus_fare_per_day ?? "",
       work_shift_id: currentShiftId ?? "",
       attendance_calculation_mode: currentAttendanceMode(attendanceMode),
       // Always blank to start: a change must state its own date.
@@ -382,6 +383,14 @@ function EmploymentSection({
                 onChange={set}
                 help="Extra break allowed on top of the shift's own break, in hours (0.5 is half an hour). Counted only on a day with four or more punches; a two-punch day is unaffected. Blank means none."
               />
+              <EditField
+                label="Bus Fare per Present Day (₹)"
+                name="bus_fare_per_day"
+                type="number"
+                value={form.bus_fare_per_day}
+                onChange={set}
+                help="Contract employees only. Paid to the contractor for each Present Day, on the Contract Employees sheet of the Cash Payment Excel - not salary. Whole rupees. Blank means none."
+              />
               {mayChangeAttendanceMode ? (
                 <>
                   <EditField
@@ -418,6 +427,12 @@ function EmploymentSection({
               <Field label="Grade" value={employee.grade} />
               <Field label="Shift" value={currentShiftLabel(currentShift)} />
               <Field label="Extra Break Hours" value={employee.extra_break_hours} />
+              {employee.employment_type === "Contract" || employee.bus_fare_per_day ? (
+                <Field
+                  label="Bus Fare per Present Day"
+                  value={employee.bus_fare_per_day ? `₹${Number(employee.bus_fare_per_day)}` : null}
+                />
+              ) : null}
               <Field label="Attendance Calculation Type" value={attendanceModeSummary(attendanceMode)} />
             </FieldGrid>
             <Text fontSize="xs" color="gray.500">
