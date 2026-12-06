@@ -6,6 +6,7 @@ import Head from "../../util/head";
 import { useUser } from "../../contexts/UserContext";
 import ChangePasswordModal from "../ChangePassword";
 import TelegramLinkModal from "../TelegramLink";
+import MenuSearch from "../MenuSearch";
 import { useBreakpointValue } from "@chakra-ui/react";
 
 /** Menu column widths; rail width comes from `sidebarRailWidth` event (0 or 40). */
@@ -97,7 +98,33 @@ export default function Header() {
   );
   const [sidebarRailPx, setSidebarRailPx] = useState(40);
   const { userConfig } = useUser();
-  const { userType, fetched } = userConfig;
+  const { userType, fetched, permissions } = userConfig;
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  // Ctrl+K / Cmd+K anywhere, or "/" when not typing in a field, opens search.
+  useEffect(() => {
+    const onKey = (event) => {
+      const key = event.key?.toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && key === "k") {
+        event.preventDefault();
+        setIsSearchOpen(true);
+        return;
+      }
+      if (key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const el = event.target;
+        const typing =
+          el &&
+          (el.isContentEditable ||
+            ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+        if (!typing) {
+          event.preventDefault();
+          setIsSearchOpen(true);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const { employee_name, designation_name } = fetched ?? {};
 
   useEffect(() => {
@@ -237,6 +264,16 @@ export default function Header() {
         style={logoStyle}
         suppressHydrationWarning
       />
+      <button
+        type="button"
+        className={styles.searchTrigger}
+        onClick={() => setIsSearchOpen(true)}
+        aria-label="Search menu"
+      >
+        <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+        <span className={styles.searchPlaceholder}>Search …</span>
+        <kbd className={styles.searchShortcut}>Ctrl K</kbd>
+      </button>
       <div className={styles.navigationBar}>
         <div
           className={`${styles.wrapper} ${isDropdownOpen ? styles.show : ""}`}
@@ -322,6 +359,11 @@ export default function Header() {
       <ChangePasswordModal
         isOpen={isChangePasswordOpen}
         onClose={() => setIsChangePasswordOpen(false)}
+      />
+      <MenuSearch
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        granted={permissions}
       />
       <TelegramLinkModal
         isOpen={isTelegramLinkOpen}
