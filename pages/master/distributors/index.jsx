@@ -365,7 +365,7 @@ function DistributorListing() {
         filledHeader
         rightSection={
           canAssignBuyer ? (
-            <Box display="flex" gap={2}>
+            <Box display="flex" gap={2} flexWrap="wrap">
               <RetailPilotSupplierSync onSynced={refetch} />
               <FileUploaderWithColumnMapping
                 config={HOLDING_DAYS_IMPORT_COLUMN_CONFIG}

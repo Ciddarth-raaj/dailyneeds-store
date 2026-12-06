@@ -21,6 +21,7 @@ import {
   Tooltip,
   Link,
   Select,
+  useBreakpointValue,
 } from "@chakra-ui/react";
 import { icons } from "./icons";
 import { capitalize } from "../../util/string";
@@ -500,6 +501,13 @@ const AgGrid = React.forwardRef(function AgGrid(
     [columnVisibility, tableKey]
   );
 
+  // ON A PHONE, COLUMNS KEEP A READABLE WIDTH AND THE GRID SCROLLS SIDEWAYS.
+  // Every column flexes to fill the grid; with no floor, a phone squeezed six
+  // or seven of them to a letter each and hid the headers behind their filter
+  // icons. 100 matches the id and action columns' own maxWidth, so no column
+  // ends up with a minimum above its maximum. Desktop is unchanged.
+  const mobileMinColumnWidth = useBreakpointValue({ base: 100, md: null }, { ssr: false });
+
   const mergedGridOptions = React.useMemo(() => {
     const cs = effectiveColorScheme;
     const defaultColDef = {
@@ -507,6 +515,7 @@ const AgGrid = React.forwardRef(function AgGrid(
       sortable: true,
       filter: true,
       flex: 1,
+      ...(mobileMinColumnWidth ? { minWidth: mobileMinColumnWidth } : {}),
       sortingOrder: ["asc", "desc", null],
       cellRenderer: (props) => {
         if (!props || props.value === undefined) return "-";
@@ -776,7 +785,7 @@ const AgGrid = React.forwardRef(function AgGrid(
         ...(gridOptionsProp?.defaultColDef || {}),
       },
     };
-  }, [defaultRows, gridOptionsProp, effectiveColorScheme, isServerFilter, isServerPagination]);
+  }, [defaultRows, gridOptionsProp, effectiveColorScheme, isServerFilter, isServerPagination, mobileMinColumnWidth]);
 
   const getEffectiveColDef = React.useCallback(
     (colDef) => {
