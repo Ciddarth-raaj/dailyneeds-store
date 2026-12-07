@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, AlertIcon, Box, Button, Input, Spinner, Stack, Text } from "@chakra-ui/react";
-import { decodeQr, preloadDecoders, imageFromFile } from "../../util/qrDecode";
+import { decodeQr, decodeQrInPage, preloadDecoders, imageFromFile } from "../../util/qrDecode";
+import { usePdfPassword } from "./PdfPasswordPrompt";
 
 /**
  * Reads the Aadhaar SECURE QR - the large, dense one - and hands its text to
@@ -10,7 +11,8 @@ import { decodeQr, preloadDecoders, imageFromFile } from "../../util/qrDecode";
  *
  *   Take photo     the phone's own camera app, full resolution and focused.
  *                  The most reliable by far for a code this dense.
- *   Upload photo   a photo or scan already taken.
+ *   Upload         a photo or scan already taken, or the e-Aadhaar PDF
+ *                  (its page is drawn in the browser, password asked for).
  *   Live camera    frames from the camera at the highest resolution it
  *                  offers. Fine on a phone; a laptop webcam often cannot
  *                  resolve the Aadhaar QR at all, and the screen says so.
@@ -28,6 +30,7 @@ function AadhaarQrScanner({ onDecoded, isBusy = false }) {
   const decoding = useRef(false);
   const photoInput = useRef(null);
   const uploadInput = useRef(null);
+  const pdfPassword = usePdfPassword();
   const [mode, setMode] = useState("idle"); // idle | camera | reading
   const [resolution, setResolution] = useState(null);
   const [error, setError] = useState(null);
@@ -111,12 +114,19 @@ function AadhaarQrScanner({ onDecoded, isBusy = false }) {
     setError(null);
     setMode("reading");
     try {
-      const text = await decodeQr(await imageFromFile(file));
+      const image = await imageFromFile(file, { getPassword: pdfPassword.ask });
+      const text = image.fromPdf ? await decodeQrInPage(image) : await decodeQr(image);
       if (text) {
         done(text);
         return;
       }
       setMode("idle");
+      if (image.fromPdf) {
+        setError(
+          "No QR could be read from that PDF. Use the e-Aadhaar PDF downloaded from UIDAI, or take a photo of the large QR instead."
+        );
+        return;
+      }
       setError(
         "No QR could be read from that photo. Photograph ONLY the QR, close up, so it fills the whole picture - straight on, in good light, in focus (tap the QR on the screen to focus). A photo of the whole page makes the QR too small to read."
       );
@@ -175,7 +185,7 @@ function AadhaarQrScanner({ onDecoded, isBusy = false }) {
           Take photo of QR
         </Button>
         <Button size="sm" variant="outline" onClick={() => uploadInput.current && uploadInput.current.click()} isDisabled={disabled}>
-          Upload photo
+          Upload photo / PDF
         </Button>
         {mode === "camera" ? (
           <Button size="sm" variant="ghost" onClick={stop}>
@@ -187,13 +197,14 @@ function AadhaarQrScanner({ onDecoded, isBusy = false }) {
           </Button>
         )}
         <Input ref={photoInput} type="file" accept="image/*" capture="environment" display="none" onChange={fromPhoto} />
-        <Input ref={uploadInput} type="file" accept="image/*" display="none" onChange={fromPhoto} />
+        <Input ref={uploadInput} type="file" accept="image/*,application/pdf,.pdf" display="none" onChange={fromPhoto} />
       </Stack>
       <Text fontSize="xs" color="gray.600">
         Use the LARGE QR on the Aadhaar letter, e-Aadhaar print-out or PVC card, and photograph only the QR, close up and in
         focus. On a laptop, Take photo opens the file picker - photograph the QR with a phone and upload it. The small QR on
-        old Aadhaar cards is not signed and cannot be used.
+        old Aadhaar cards is not signed and cannot be used. An e-Aadhaar PDF can be uploaded as it is.
       </Text>
+      {pdfPassword.prompt}
     </Stack>
   );
 }

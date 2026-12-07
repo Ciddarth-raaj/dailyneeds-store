@@ -19,7 +19,8 @@ import CustomModal from "../CustomModal";
 import HrHelper from "../../helper/hr";
 import { aadhaarOutcome } from "../../util/hrStatus";
 import AadhaarQrScanner from "./AadhaarQrScanner";
-import { imageFromFile, preloadDecoders } from "../../util/qrDecode";
+import { imageFromFile, decodeQrInPage, preloadDecoders } from "../../util/qrDecode";
+import { usePdfPassword } from "./PdfPasswordPrompt";
 import { toJpegFile } from "../../util/aadhaarImageRead";
 import { aadhaarQrLast4 } from "../../util/aadhaarQrLast4";
 import { formatAadhaar } from "../../util/aadhaarOcr";
@@ -58,6 +59,7 @@ import { aadhaarCopyFileError } from "../../util/aadhaarCopy";
  * and the details are.
  */
 function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeName, employeeId = null }) {
+  const pdfPassword = usePdfPassword();
   const [step, setStep] = useState("qr"); // qr -> number -> qrconfirm -> outcome; or qr -> photo (Pending)
   const [qrText, setQrText] = useState(null); // the QR scanned in step 1
   const [qrLast4, setQrLast4] = useState(null); // its last four, when readable here
@@ -133,9 +135,13 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
     try {
       let image;
       try {
-        image = await imageFromFile(file);
+        image = await imageFromFile(file, { getPassword: pdfPassword.ask });
       } catch (err) {
-        setError("That photo could not be opened. Take it again with Take photo.");
+        setError(
+          err && /PDF/.test(err.message || "")
+            ? err.message
+            : "That photo could not be opened. Take it again with Take photo."
+        );
         return;
       }
       // Whatever the phone gave, the copy is a JPEG of a sensible size.
@@ -154,8 +160,11 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
         return;
       }
       setCopy({ file: jpeg, last4: check.last4 || null });
-      absorb(check.ocr_text || "", check.qr_data || null);
-      if (check.qr_data) setNotice("The QR was also read from this photo - it will be checked in the next step.");
+      // An e-Aadhaar PDF's QR is read here, from the sharp full-size page:
+      // the copy sent to the server is smaller than the QR needs.
+      const pageQr = !check.qr_data && image.fromPdf ? await decodeQrInPage(image).catch(() => null) : null;
+      absorb(check.ocr_text || "", check.qr_data || pageQr || null);
+      if (check.qr_data || pageQr) setNotice("The QR was also read from this photo - it will be checked in the next step.");
     } catch (err) {
       setError((err && err.message) || "The photo could not be read.");
     } finally {
@@ -173,7 +182,7 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
     setBusy(true);
     setReading("Reading the back side...");
     try {
-      const image = await imageFromFile(file);
+      const image = await imageFromFile(file, { getPassword: pdfPassword.ask });
       const jpeg = await toJpegFile(image, file.name || "aadhaar-back.jpg");
       // Read on the server, like the front. Nothing is stored.
       const check = await HrHelper.checkAadhaarCopy(jpeg).catch(() => null);
@@ -370,7 +379,7 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
                 onClick={() => frontGallery.current && frontGallery.current.click()}
                 isDisabled={busy}
               >
-                Choose from gallery
+                Choose photo / PDF
               </Button>
             </Stack>
             {copy ? (
@@ -397,9 +406,9 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
               </Stack>
             ) : null}
             <Input ref={frontCamera} type="file" accept="image/*" capture="environment" display="none" onChange={readFront} />
-            <Input ref={frontGallery} type="file" accept="image/*" display="none" onChange={readFront} />
+            <Input ref={frontGallery} type="file" accept="image/*,application/pdf,.pdf" display="none" onChange={readFront} />
             <Input ref={backCamera} type="file" accept="image/*" capture="environment" display="none" onChange={readBack} />
-            <Input ref={backGallery} type="file" accept="image/*" display="none" onChange={readBack} />
+            <Input ref={backGallery} type="file" accept="image/*,application/pdf,.pdf" display="none" onChange={readBack} />
             {reading ? (
               <Stack direction="row" align="center" spacing={2} mt={2}>
                 <Spinner size="xs" />
@@ -589,6 +598,7 @@ function AadhaarVerifyModal({ isOpen, onClose, onVerified, onPending, employeeNa
   return (
     <CustomModal isOpen={isOpen} onClose={close} title="Aadhaar" footer={footer} size="md" isCentered>
       {body}
+      {pdfPassword.prompt}
     </CustomModal>
   );
 }

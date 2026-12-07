@@ -239,8 +239,154 @@ function preloadDecoders() {
   loadZbar();
 }
 
-/** A File -> an <img>, for decoding a photo. */
-function imageFromFile(file) {
+/* ------------------------------------------------------------------ PDF */
+/*
+ * AN e-AADHAAR IS A PDF. UIDAI's download is a one-page PDF, password
+ * protected (the first four letters of the name in capitals and the year of
+ * birth). pdf.js - served from /vendor like ZBar, loaded on first use - draws
+ * its first page onto a canvas, and from there it is just another picture:
+ * the QR reader and the Aadhaar-copy check take it unchanged. The page is
+ * drawn from the PDF itself, not photographed, so its QR is perfectly sharp.
+ */
+const PDFJS_DIR = "/vendor/pdfjs-3.11.174";
+/** The longer edge of the drawn page. Big enough that the QR - a small part of an A4 page - is sharp. */
+const PDF_PAGE_EDGE = 3600;
+
+let pdfjsLoading = null;
+function loadPdfjs() {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (!pdfjsLoading) {
+    pdfjsLoading = new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = `${PDFJS_DIR}/pdf.min.js`;
+      s.async = true;
+      s.onload = () => {
+        const lib = window.pdfjsLib || null;
+        if (lib) lib.GlobalWorkerOptions.workerSrc = `${PDFJS_DIR}/pdf.worker.min.js`;
+        resolve(lib);
+      };
+      s.onerror = () => {
+        pdfjsLoading = null;
+        resolve(null);
+      };
+      document.head.appendChild(s);
+    });
+  }
+  return pdfjsLoading;
+}
+
+async function isPdf(file) {
+  if (!file) return false;
+  if (file.type === "application/pdf" || /\.pdf$/i.test(file.name || "")) return true;
+  try {
+    const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+    return String.fromCharCode(...head) === "%PDF-";
+  } catch (err) {
+    return false;
+  }
+}
+
+/**
+ * The first page of a PDF, drawn onto a canvas.
+ *
+ * `getPassword(isRetry)` is asked for the password when the PDF has one -
+ * again, with `isRetry` true, after a wrong one. Resolving null (the user
+ * cancelled) stops with a message saying the password is needed.
+ */
+async function pdfToCanvas(file, { getPassword = null } = {}) {
+  const pdfjs = await loadPdfjs();
+  if (!pdfjs) throw new Error("The PDF reader could not be loaded. Check the connection and try again.");
+  const data = new Uint8Array(await file.arrayBuffer());
+
+  const task = pdfjs.getDocument({ data, isEvalSupported: false });
+  let cancelled = false;
+  task.onPassword = async (updatePassword, reason) => {
+    const retry = reason === pdfjs.PasswordResponses.INCORRECT_PASSWORD;
+    const password = typeof getPassword === "function" ? await getPassword(retry) : null;
+    if (password === null || password === undefined || password === "") {
+      cancelled = true;
+      task.destroy();
+      return;
+    }
+    updatePassword(String(password));
+  };
+
+  let doc;
+  try {
+    doc = await task.promise;
+  } catch (err) {
+    if (cancelled || (err && err.name === "PasswordException")) {
+      throw new Error(
+        "This PDF is password protected. For an e-Aadhaar the password is the first 4 letters of the name in CAPITALS followed by the year of birth, e.g. SURE1990."
+      );
+    }
+    throw new Error("That PDF could not be opened.");
+  }
+
+  try {
+    const page = await doc.getPage(1);
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: PDF_PAGE_EDGE / Math.max(base.width, base.height) });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(viewport.width);
+    canvas.height = Math.round(viewport.height);
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    // A PDF page has no background of its own; the QR reader needs white.
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    canvas.fromPdf = true;
+    return canvas;
+  } finally {
+    doc.destroy();
+  }
+}
+
+/**
+ * The QR on a drawn PDF page. The page is an A4 sheet and the QR a small part
+ * of it, so after the whole page the page is tried in overlapping pieces,
+ * each read at full sharpness - the QR always falls wholly inside one.
+ */
+async function decodeQrInPage(canvas) {
+  const whole = await decodeQr(canvas, { quick: true });
+  if (whole) return whole;
+  const { width: w, height: h } = canvas;
+  for (const [cols, rows] of [
+    [2, 2],
+    [2, 3],
+    [3, 4],
+  ]) {
+    const tw = Math.round((w / cols) * 1.4);
+    const th = Math.round((h / rows) * 1.4);
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        const x = Math.min(w - tw, Math.max(0, Math.round((c * w) / cols - (tw - w / cols) / 2)));
+        const y = Math.min(h - th, Math.max(0, Math.round((r * h) / rows - (th - h / rows) / 2)));
+        const tile = document.createElement("canvas");
+        tile.width = Math.min(tw, w);
+        tile.height = Math.min(th, h);
+        tile.getContext("2d", { willReadFrequently: true }).drawImage(canvas, x, y, tile.width, tile.height, 0, 0, tile.width, tile.height);
+        /* eslint-disable no-await-in-loop */
+        const text = (await tryNative(tile)) || (await tryZbar(tile)) || (await tryZxing(tile));
+        /* eslint-enable no-await-in-loop */
+        if (text) return text;
+      }
+    }
+  }
+  return decodeQr(canvas);
+}
+
+/**
+ * A File -> a canvas, for decoding. A photo is drawn as it is; a PDF has its
+ * first page drawn (see `pdfToCanvas`, and `getPassword` there).
+ */
+async function imageFromFile(file, { getPassword = null } = {}) {
+  if (await isPdf(file)) return pdfToCanvas(file, { getPassword });
+  return photoFromFile(file);
+}
+
+function photoFromFile(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new window.Image();
@@ -254,10 +400,10 @@ function imageFromFile(file) {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error("That file is not an image that can be read."));
+      reject(new Error("That file is not a photo or PDF that can be read."));
     };
     img.src = url;
   });
 }
 
-export { decodeQr, preloadDecoders, imageFromFile };
+export { decodeQr, decodeQrInPage, preloadDecoders, imageFromFile };
