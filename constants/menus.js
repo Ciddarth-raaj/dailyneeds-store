@@ -248,6 +248,14 @@ const ALL_PAGES_MENU = {
       // employee. ALL three keys, matching the backend's
       // `requireAll(verify_employee_bank, view_employee_sensitive,
       // edit_employee_sensitive)` on POST /hr/bank/check.
+      // Supplier Payment Advice on WhatsApp: every reconciled supplier
+      // payment pushed from Tally, its PDF and its WhatsApp status.
+      view_payment_advice: {
+        title: "Payment Advices (WhatsApp)",
+        permission: "view_payment_advice",
+        selected: false,
+        location: "/accounts/payment-advice",
+      },
       bank_check: {
         title: "Check Bank Account",
         permission: ["verify_employee_bank", "view_employee_sensitive", "edit_employee_sensitive"],

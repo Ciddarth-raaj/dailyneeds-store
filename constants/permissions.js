@@ -524,6 +524,10 @@ export const PERMISSIONS = {
 
   // Accounts
   accounts: {
+    // Supplier Payment Advice on WhatsApp. ingest_payment_advice belongs to
+    // the Tally sync service account only and is not offered here.
+    view_payment_advice: "View Payment Advices (WhatsApp)",
+    manage_payment_advice: "Manage Payment Advices: Resend / Skip / Supplier WhatsApp No.",
     view_account_sheet: "View Account Sheet",
     add_account_sheet: "Add Account Sheet",
     save_account_sheet: "Save Account Sheet",
