@@ -268,16 +268,16 @@ function PaymentAdvicePage() {
           </Box>
         )}
         {meta.start_date && (
-          <Text fontSize="sm" color="gray.600" mb="12px">
+          <Text fontSize="md" color="gray.600" mb="14px">
             Only payments with a bank (BRS) date on or after {fmtDate(meta.start_date)} are sent.
           </Text>
         )}
 
-        <Grid templateColumns={{ base: "repeat(2, 1fr)", md: "repeat(3, 1fr)", xl: "repeat(6, 1fr)" }} gap="10px" mb="16px">
+        <Grid templateColumns={{ base: "repeat(2, 1fr)", md: "repeat(3, 1fr)", xl: "repeat(6, 1fr)" }} gap="14px" mb="20px">
           {cards.map((c) => (
             <Box
               key={c.label}
-              p="14px 16px"
+              p="16px 18px"
               borderRadius="10px"
               borderWidth="1px"
               bg="white"
@@ -286,11 +286,13 @@ function PaymentAdvicePage() {
               onClick={() => set({ status: filters.status === c.status ? "" : c.status })}
               _hover={{ borderColor: "purple.300" }}
             >
-              <Text fontSize="sm" color="gray.600" fontWeight="500">
+              <Text fontSize="md" color="gray.600" fontWeight="500">
                 {c.label}
               </Text>
               <Text
-                fontSize="2xl"
+                fontSize="3xl"
+                lineHeight="1.2"
+                mt="4px"
                 fontWeight="700"
                 color={
                   c.tone === "red" && c.value > 0
@@ -305,7 +307,7 @@ function PaymentAdvicePage() {
                 {c.value}
               </Text>
               {c.hint && (
-                <Text fontSize="sm" color="gray.500">
+                <Text fontSize="md" color="gray.500">
                   {c.hint}
                 </Text>
               )}
@@ -313,7 +315,7 @@ function PaymentAdvicePage() {
           ))}
         </Grid>
 
-        <Flex gap="10px" wrap="wrap" align="flex-end" mb="14px">
+        <Flex gap="14px" wrap="wrap" align="flex-end" mb="18px">
           <FilterBox label="Bank date from">
             <Input size="md" type="date" value={filters.from_date} onChange={(e) => set({ from_date: e.target.value })} />
           </FilterBox>
@@ -404,7 +406,7 @@ function PaymentAdvicePage() {
                 borderColor="purple.200"
                 wrap="wrap"
               >
-                <Text fontSize="sm" fontWeight="600" color="purple.800">
+                <Text fontSize="md" fontWeight="600" color="purple.800">
                   {selected.size} selected
                 </Text>
                 <Button
@@ -431,12 +433,28 @@ function PaymentAdvicePage() {
                 </Button>
               </Flex>
             )}
-            <Box overflowX="auto" borderWidth="1px" borderRadius="10px" bg="white">
-              <Table size="md" sx={{ "td, th": { verticalAlign: "middle" } }}>
+            <Box overflow="auto" maxH="70vh" borderWidth="1px" borderRadius="10px" bg="white">
+              <Table
+                size="md"
+                minW="1300px"
+                sx={{ tableLayout: "fixed", "td, th": { verticalAlign: "middle" }, td: { px: "14px", py: "14px" } }}
+              >
+                <colgroup>
+                  {canManage && <col style={{ width: COL.check }} />}
+                  <col style={{ width: COL.bank_date }} />
+                  <col style={{ width: COL.voucher }} />
+                  <col />
+                  <col style={{ width: COL.amount }} />
+                  <col style={{ width: COL.reference }} />
+                  <col style={{ width: COL.whatsapp }} />
+                  <col style={{ width: COL.status }} />
+                  <col style={{ width: COL.when }} />
+                  <col style={{ width: COL.action }} />
+                </colgroup>
                 <Thead bg="purple.50">
                   <Tr>
                     {canManage && (
-                      <Th {...TH} w="40px" pr="0">
+                      <Th {...TH} pr="0">
                         <Checkbox
                           colorScheme="purple"
                           isChecked={pageItems.length > 0 && pageItems.every((a) => selected.has(a.payment_advice_id))}
@@ -466,7 +484,7 @@ function PaymentAdvicePage() {
                     <Th {...TH}>WhatsApp No.</Th>
                     <Th {...TH}>Status</Th>
                     <Th {...TH}>Sent / Read</Th>
-                    <Th {...TH} textAlign="right">
+                    <Th {...TH}>
                       Action
                     </Th>
                   </Tr>
@@ -495,7 +513,7 @@ function PaymentAdvicePage() {
                 </Tbody>
               </Table>
             </Box>
-            <Flex justify="space-between" align="center" mt="12px" fontSize="sm" color="gray.600">
+            <Flex justify="space-between" align="center" mt="14px" fontSize="md" color="gray.600">
               <Text>
                 {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, items.length)} of {items.length}
                 {data.count > items.length && ` (first ${items.length} of ${data.count}; narrow the filters to see the rest)`}
@@ -534,11 +552,29 @@ function PaymentAdvicePage() {
 }
 
 const TH = {
-  fontSize: "xs",
+  fontSize: "13px",
   color: "purple.800",
-  letterSpacing: "0.04em",
-  py: "14px",
+  letterSpacing: "0.03em",
+  py: "16px",
+  px: "14px",
   whiteSpace: "nowrap",
+  position: "sticky",
+  top: 0,
+  bg: "purple.50",
+  zIndex: 1,
+};
+
+// Fixed widths so every column lines up row to row; Supplier takes the rest.
+const COL = {
+  check: "44px",
+  bank_date: "120px",
+  voucher: "90px",
+  amount: "140px",
+  reference: "190px",
+  whatsapp: "170px",
+  status: "190px",
+  when: "150px",
+  action: "260px",
 };
 
 function AdviceRow({ a, busy, canManage, checked, onCheck, onPdf, onContact, onSend, onSkip }) {
@@ -555,7 +591,7 @@ function AdviceRow({ a, busy, canManage, checked, onCheck, onPdf, onContact, onS
       : null;
 
   return (
-    <Tr _hover={{ bg: "gray.50" }} bg={checked ? "purple.50" : undefined} fontSize="sm">
+    <Tr _hover={{ bg: "gray.50" }} bg={checked ? "purple.50" : undefined} fontSize="15px">
       {canManage && (
         <Td pr="0">
           <Checkbox colorScheme="purple" isChecked={checked} onChange={onCheck} />
@@ -565,13 +601,13 @@ function AdviceRow({ a, busy, canManage, checked, onCheck, onPdf, onContact, onS
       <Td whiteSpace="nowrap" fontWeight="500">
         {a.voucher_no || "-"}
       </Td>
-      <Td minW="220px" fontWeight="500" color="gray.800">
+      <Td fontWeight="600" color="gray.800" wordBreak="break-word">
         {a.ledger_name}
       </Td>
       <Td isNumeric whiteSpace="nowrap" fontWeight="600" color="gray.800" sx={{ fontVariantNumeric: "tabular-nums" }}>
         {currencyFormatter(a.amount)}
       </Td>
-      <Td whiteSpace="nowrap" fontFamily="mono" fontSize="13px" color="gray.700">
+      <Td fontFamily="mono" fontSize="14px" color="gray.700" wordBreak="break-all">
         {a.reference_no || "-"}
       </Td>
       <Td whiteSpace="nowrap">
@@ -580,48 +616,52 @@ function AdviceRow({ a, busy, canManage, checked, onCheck, onPdf, onContact, onS
         </Text>
         <Flex gap="8px" align="center" mt="2px">
           {source && !neverSend && (
-            <Text fontSize="xs" color="gray.500">
+            <Text fontSize="13px" color="gray.500">
               {source === "contact" ? "set here" : "from Tally"}
             </Text>
           )}
           {canManage && (
-            <Button size="xs" variant="link" colorScheme="purple" onClick={onContact}>
+            <Button size="sm" variant="link" colorScheme="purple" onClick={onContact}>
               {number ? "Change" : "Add number"}
             </Button>
           )}
         </Flex>
       </Td>
-      <Td minW="170px">
-        <Badge colorScheme={m.colorScheme} fontSize="11px" px="8px" py="2px" borderRadius="4px">
+      <Td>
+        <Badge colorScheme={m.colorScheme} fontSize="12px" px="10px" py="3px" borderRadius="5px">
           {m.label}
         </Badge>
         {reason && (
           <Tooltip label={reason} hasArrow>
-            <Text fontSize="xs" mt="4px" color={a.status === "FAILED" ? "red.600" : "gray.500"} noOfLines={2}>
+            <Text fontSize="13px" mt="5px" color={a.status === "FAILED" ? "red.600" : "gray.500"} noOfLines={2}>
               {reason}
             </Text>
           </Tooltip>
         )}
       </Td>
-      <Td whiteSpace="nowrap" fontSize="xs" color="gray.600">
+      <Td whiteSpace="nowrap" fontSize="13px" color="gray.600">
         {a.sent_at ? <Text>Sent {fmtDateTime(a.sent_at)}</Text> : "-"}
         {a.read_at && <Text color="green.600">Read {fmtDateTime(a.read_at)}</Text>}
         {!a.read_at && a.delivered_at && <Text>Delivered {fmtDateTime(a.delivered_at)}</Text>}
       </Td>
       <Td>
-        <Flex gap="6px" justify="flex-end" wrap="nowrap">
-          <Button size="sm" variant="outline" colorScheme="purple" isLoading={busy} onClick={onPdf}>
+        {/* PDF always first at the same spot; the second button has one fixed width
+            whatever its label, so every row lines up. */}
+        <Flex gap="8px" justify="flex-start" align="center" wrap="nowrap">
+          <Button size="sm" w="64px" variant="outline" colorScheme="purple" isLoading={busy} onClick={onPdf}>
             PDF
           </Button>
           {canManage && ["FAILED", "SKIPPED", "NO_NUMBER"].includes(a.status) && (
-            <Button size="sm" colorScheme="purple" isLoading={busy} onClick={() => onSend(false)}>
+            <Button size="sm" w="110px" colorScheme="purple" isLoading={busy} onClick={() => onSend(false)}>
               {a.status === "FAILED" ? "Resend" : "Send"}
             </Button>
           )}
           {canManage && sent && (
             <Button
               size="sm"
-              variant="ghost"
+              w="110px"
+              variant="outline"
+              colorScheme="purple"
               isLoading={busy}
               onClick={() => {
                 if (window.confirm(`Send a second copy to ${a.ledger_name}?`)) onSend(true);
@@ -630,9 +670,24 @@ function AdviceRow({ a, busy, canManage, checked, onCheck, onPdf, onContact, onS
               Send again
             </Button>
           )}
-          {canManage && ["PENDING", "NO_NUMBER", "FAILED"].includes(a.status) && (
+          {canManage && a.status === "PENDING" && (
             <Button
               size="sm"
+              w="110px"
+              variant="outline"
+              colorScheme="red"
+              isLoading={busy}
+              onClick={() => {
+                if (window.confirm(`Never send this advice to ${a.ledger_name}?`)) onSkip();
+              }}
+            >
+              Skip
+            </Button>
+          )}
+          {canManage && ["NO_NUMBER", "FAILED"].includes(a.status) && (
+            <Button
+              size="sm"
+              w="56px"
               variant="ghost"
               colorScheme="red"
               isLoading={busy}
@@ -714,7 +769,7 @@ function ContactModal({ initial, onClose, onSaved }) {
 function FilterBox({ label, children, width = "180px" }) {
   return (
     <Flex direction="column" gap="4px" width={width}>
-      <Text fontSize="sm" color="gray.600" fontWeight="500">
+      <Text fontSize="md" color="gray.600" fontWeight="500">
         {label}
       </Text>
       {children}
