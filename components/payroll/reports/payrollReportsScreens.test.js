@@ -123,3 +123,12 @@ test("Cash Payment Excel: its own route, the month only, behind the export permi
   const button = page.slice(page.lastIndexOf("{mayExport ?", label), label);
   assert.match(button, /exportFile\("cash"\)/);
 });
+
+test("the validation shows what the portal will charge: the ESIC challan from the server, and the ECR shares", () => {
+  // The employer ESI share is the server's challan (3.25% of total wages,
+  // rounded up once) - never a sum of the report's per-employee figures.
+  assert.match(panel, /totals\.challan\.employer_contribution/);
+  assert.match(panel, /totals\.challan\.ip_contribution/);
+  assert.match(panel, /totals\.eps_share/);
+  assert.ok(!/0\.0325|3\.25/.test(panel), "no ESI rate is applied on the screen");
+});

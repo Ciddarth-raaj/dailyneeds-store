@@ -65,7 +65,24 @@ function StatutoryValidationPanel({
   }
   if (!validation) return null;
 
-  const { summary, blocked } = validation;
+  const { summary, blocked, totals } = validation;
+  const inr = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+  /*
+   * WHAT THE PORTAL WILL CHARGE for the ready employees, so it can be checked
+   * against the ECR / ESIC screen before paying. ESI's employer share is
+   * ESIC's 3.25% of the month's total wages rounded up once (the server's
+   * `totals.challan`), not the sum of the per-employee figures in the report.
+   */
+  const challan =
+    kind === "ESI" && totals && totals.challan
+      ? `ESIC challan: wages ${inr(totals.wages)} · IP share ${inr(totals.challan.ip_contribution)} · employer share ${inr(
+          totals.challan.employer_contribution
+        )} · total ${inr(totals.challan.total)}`
+      : kind === "EPF" && totals && totals.ee_share !== undefined
+      ? `ECR totals: EPF wages ${inr(totals.epf_wages)} · EE ${inr(totals.ee_share)} · EPS ${inr(
+          totals.eps_share
+        )} · ER (EPF-EPS) ${inr(totals.er_epf_share)}`
+      : null;
   const needsReason = (b) => kind === "ESI" && b.reasons.some((r) => ZERO_DAY_CODES.has(r.code));
   const codeInfo = (code) => (reasonCodes || []).find((c) => c.code === Number(code));
 
@@ -86,6 +103,12 @@ function StatutoryValidationPanel({
           Re-validate
         </Button>
       </HStack>
+
+      {challan ? (
+        <Text fontSize="sm" color="gray.700" marginBottom={blocked.length ? "10px" : 0} data-testid="statutory-challan">
+          {challan}
+        </Text>
+      ) : null}
 
       {blocked.length > 0 ? (
         <Stack spacing="10px">
