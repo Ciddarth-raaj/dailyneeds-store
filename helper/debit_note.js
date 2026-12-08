@@ -49,3 +49,16 @@ export const deleteDebitNoteTallyResponse = async (VoucherNo) => {
     throw err;
   }
 };
+
+export const runRetailPilotDebitNoteSync = async ({ days, dryRun }) => {
+  try {
+    const response = await API.post(`/debit-note/retailpilot-sync`, {
+      days,
+      dry_run: dryRun,
+    });
+    return response.data;
+  } catch (err) {
+    console.log(err);
+    throw err;
+  }
+};

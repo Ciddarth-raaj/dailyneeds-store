@@ -10,6 +10,7 @@ import { Badge, Checkbox, Flex, Input } from "@chakra-ui/react";
 import FromToDateOutletPicker from "../../components/DateOutletPicker/FromToDateOutletPicker";
 import { useDebitNote } from "../../customHooks/useDebitNote";
 import DebitNoteModal from "../../components/Purchase/PurchaseModal/DebitNoteModal";
+import DebitNoteRetailPilotSync from "../../components/DebitNote/RetailPilotSync";
 import { exportToExcel } from "../../util/exportCSVFile";
 
 const HEADINGS = {
@@ -96,6 +97,7 @@ function Purchase() {
     updatePurchase,
     unapprovePurchase,
     deleteDebitNoteTallyResponse,
+    refetch,
   } = useDebitNote(filters);
 
   const handleSort = useCallback((key, direction) => {
@@ -272,9 +274,12 @@ function Purchase() {
         title="All Debit Note"
         filledHeader
         rightSection={
-          <Button colorScheme="purple" onClick={exportData} size="sm">
-            Export
-          </Button>
+          <Flex gap="12px">
+            <DebitNoteRetailPilotSync onSynced={() => refetch(true)} />
+            <Button colorScheme="purple" onClick={exportData} size="sm">
+              Export
+            </Button>
+          </Flex>
         }
       >
         <Input
