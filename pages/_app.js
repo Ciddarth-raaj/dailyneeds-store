@@ -19,6 +19,7 @@ import { ProductsProvider } from "../contexts/ProductsContext";
 import ModuleTableThemeBridge from "../components/ModuleTableThemeBridge";
 import StockHoldingBackgroundLoadToast from "../components/stock-holding-dashboard/StockHoldingBackgroundLoadToast";
 import theme from "../theme";
+import { createStaleBuildCheck } from "../util/staleBuild";
 
 import {
   AllCommunityModule,
@@ -133,8 +134,46 @@ class MyApp extends React.Component {
    * caches nothing (see that file), so it never serves an old page.
    */
   componentDidMount() {
-    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    if (typeof window === "undefined") return;
+    this.watchForNewBuild();
+    if (!("serviceWorker" in navigator)) return;
     navigator.serviceWorker.register("/sw.js").catch((err) => console.log("Service worker not registered", err));
+  }
+
+  componentWillUnmount() {
+    if (this.stopWatchingBuild) this.stopWatchingBuild();
+  }
+
+  /**
+   * A tab or installed-app window left open keeps running the build it first
+   * loaded (see util/staleBuild.js). Once a newer build is deployed, the next
+   * page change is done as a full load so the new code is fetched; nothing
+   * typed on the current page is lost.
+   */
+  watchForNewBuild() {
+    const buildId = window.__NEXT_DATA__ && window.__NEXT_DATA__.buildId;
+    if (!buildId || buildId === "development" || typeof window.fetch !== "function") return;
+    const build = createStaleBuildCheck({ buildId, fetchFn: (...a) => window.fetch(...a) });
+    const check = () => {
+      build.check().catch(() => {});
+    };
+    const onRouteStart = (url) => {
+      if (build.knownStale()) window.location.assign(url);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    router.events.on("routeChangeStart", onRouteStart);
+    router.events.on("routeChangeComplete", check);
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(check, 5 * 60 * 1000);
+    check();
+    this.stopWatchingBuild = () => {
+      router.events.off("routeChangeStart", onRouteStart);
+      router.events.off("routeChangeComplete", check);
+      document.removeEventListener("visibilitychange", onVisible);
+      clearInterval(timer);
+    };
   }
 
   /** The current route, from props where Next provides it. */
