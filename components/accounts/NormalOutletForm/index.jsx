@@ -38,6 +38,9 @@ function NormalOutletForm() {
     cash_handover_200: 0,
     cash_handover_500: 0,
     card_sales: null,
+    card_amount: null,
+    edc_amount: null,
+    upi_amount: null,
     loyalty: null,
     sales_return: null,
     wallet_receipt: "0.00",
@@ -159,6 +162,12 @@ function NormalOutletForm() {
           // A sheet saved before Wallet Transactions existed reads 0.00.
           data.wallet_receipt = data.wallet_receipt ?? "0.00";
           data.wallet_payment = data.wallet_payment ?? "0.00";
+          // A sheet without the tender split shows its Card Sales as Card.
+          if (data.card_amount === undefined || data.card_amount === null) {
+            data.card_amount = data.card_sales ?? 0;
+            data.edc_amount = data.edc_amount ?? 0;
+            data.upi_amount = data.upi_amount ?? 0;
+          }
 
           setIsSaved(response.is_saved);
           setInitialValues(data);

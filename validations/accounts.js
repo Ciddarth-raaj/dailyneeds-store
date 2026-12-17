@@ -20,9 +20,18 @@ export const ACCOUNT_VALIDATION_SCHEMA = Yup.object({
   total_sales: Yup.number()
     .typeError("Must be a number")
     .required("Fill Total Sales"),
-  card_sales: Yup.number()
+  card_amount: Yup.number()
     .typeError("Must be a number")
-    .required("Fill Card Sales"),
+    .min(0, "Must not be negative")
+    .required("Fill Card"),
+  edc_amount: Yup.number()
+    .typeError("Must be a number")
+    .min(0, "Must not be negative")
+    .required("Fill EDC"),
+  upi_amount: Yup.number()
+    .typeError("Must be a number")
+    .min(0, "Must not be negative")
+    .required("Fill UPI"),
   loyalty: Yup.number().typeError("Must be a number").required("Fill Loyalty"),
   sales_return: Yup.number()
     .typeError("Must be a number")

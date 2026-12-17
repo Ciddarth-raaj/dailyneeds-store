@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   getAmmountDifference,
   getTotalCashHandover,
@@ -13,6 +13,7 @@ import {
 import currencyFormatter from "../../../util/currencyFormatter";
 import { getDifferenceStatus } from "../../../util/accountDifference";
 import { getNetWalletMovement } from "../../../util/accountWallet";
+import { getCardSales } from "../../../util/accountTender";
 import styles from "../../../styles/master.module.css";
 import { PAYMENT_TYPES_ACCOUNTS } from "../../../constants/values";
 import usePeople from "../../../customHooks/usePeople";
@@ -44,10 +45,21 @@ function AccountForm({ formikProps, isViewMode, isSaved, onDateChange, mode }) {
 
   // Recomputed on every render from the live form values, so it follows each
   // keystroke, row add/delete and Payment/Receipt change without a save.
-  const differenceAmount = getAmmountDifference(values);
+  // Card Sales is no longer typed in: it is Card + EDC + UPI from the slip's
+  // tender mix, kept in step so the difference and the save use it.
+  const cardSales = getCardSales(values);
+  const differenceAmount = getAmmountDifference({
+    ...values,
+    card_sales: cardSales,
+  });
   const differenceStatus = getDifferenceStatus(differenceAmount);
   // Wallet amounts are shown on their own; they never enter the difference.
   const netWalletMovement = getNetWalletMovement(values);
+  useEffect(() => {
+    if (Number(values.card_sales) !== cardSales) {
+      setFieldValue("card_sales", cardSales, false);
+    }
+  }, [cardSales, values.card_sales, setFieldValue]);
 
   // Already sorted by name in the hook.
   const EMPLOYEES_MENU = allEmployees
@@ -113,11 +125,31 @@ function AccountForm({ formikProps, isViewMode, isSaved, onDateChange, mode }) {
             disabled={isSaved}
           />
           <CustomInput
-            label="Card Sales *"
-            name="card_sales"
+            label="Card *"
+            name="card_amount"
             type="number"
             editable={editable}
             disabled={isSaved}
+          />
+          <CustomInput
+            label="EDC *"
+            name="edc_amount"
+            type="number"
+            editable={editable}
+            disabled={isSaved}
+          />
+          <CustomInput
+            label="UPI *"
+            name="upi_amount"
+            type="number"
+            editable={editable}
+            disabled={isSaved}
+          />
+          <CustomInput
+            label="Card Sales (Card + EDC + UPI)"
+            name="card_sales"
+            type="number"
+            editable={false}
           />
           <CustomInput
             label="Loyalty *"
