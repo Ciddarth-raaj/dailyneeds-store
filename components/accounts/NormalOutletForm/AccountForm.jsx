@@ -125,6 +125,13 @@ function AccountForm({ formikProps, isViewMode, isSaved, onDateChange, mode }) {
             disabled={isSaved}
           />
           <CustomInput
+            label="Sales Return *"
+            name="sales_return"
+            type="number"
+            editable={editable}
+            disabled={isSaved}
+          />
+          <CustomInput
             label="Card *"
             name="card_amount"
             type="number"
@@ -134,6 +141,13 @@ function AccountForm({ formikProps, isViewMode, isSaved, onDateChange, mode }) {
           <CustomInput
             label="EDC *"
             name="edc_amount"
+            type="number"
+            editable={editable}
+            disabled={isSaved}
+          />
+          <CustomInput
+            label="Loyalty *"
+            name="loyalty"
             type="number"
             editable={editable}
             disabled={isSaved}
@@ -150,20 +164,6 @@ function AccountForm({ formikProps, isViewMode, isSaved, onDateChange, mode }) {
             name="card_sales"
             type="number"
             editable={false}
-          />
-          <CustomInput
-            label="Loyalty *"
-            name="loyalty"
-            type="number"
-            editable={editable}
-            disabled={isSaved}
-          />
-          <CustomInput
-            label="Sales Return *"
-            name="sales_return"
-            type="number"
-            editable={editable}
-            disabled={isSaved}
           />
         </div>
 
