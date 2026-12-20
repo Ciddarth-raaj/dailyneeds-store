@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Badge, Box, Button, Divider, Flex, Image, Input, Stack, Text } from "@chakra-ui/react";
 import toast from "react-hot-toast";
 import BarcodeScanner from "./BarcodeScanner";
-import { isNoReturn, returnOf, lifeText } from "../../util/expiryLog";
+import { isNoReturn, returnOf, shelfDaysText } from "../../util/expiryLog";
 
 export const itemName = (i) => (i ? i.de_display_name || i.de_name || `Item ${i.product_id}` : "");
 
@@ -109,7 +109,7 @@ export function ItemCard({ found }) {
                 Purchase return: {noReturn ? "No" : ret.label === "Returnable" ? "Yes" : "not set"}
               </Badge>
               <Text fontSize="xs" color="gray.600">
-                Shelf life: {lifeText(item.shelf_life) || "not captured"}
+                Shelf life: {shelfDaysText(item.shelf_life_days) || "not set in RetailPilot"}
               </Text>
             </Flex>
           </Box>

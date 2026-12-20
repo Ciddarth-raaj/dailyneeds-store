@@ -42,7 +42,7 @@ import {
   statusOf,
   returnOf,
   isNoReturn,
-  lifeText,
+  shelfDaysText,
 } from "../../util/expiryLog";
 
 const money = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
@@ -128,8 +128,7 @@ function ExpiryLog() {
       {
         field: "item_shelf_life_days",
         headerName: "Shelf Life",
-        valueGetter: (p) =>
-          lifeText({ value: p.data?.item_shelf_life_value, unit: p.data?.item_shelf_life_unit, days: p.data?.item_shelf_life_days }),
+        valueGetter: (p) => shelfDaysText(p.data?.item_shelf_life_days),
         comparator: (a, b, nodeA, nodeB) => (nodeA?.data?.item_shelf_life_days ?? Infinity) - (nodeB?.data?.item_shelf_life_days ?? Infinity),
       },
       { field: "qty", headerName: "Qty (pcs)", width: 110 },

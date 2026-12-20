@@ -58,7 +58,10 @@ describe("purchase return and shelf life", () => it("flags and text", () => {
   assert.equal(X.isNoReturn(null), false);
   assert.deepEqual(X.returnOf(0), { label: "NO RETURN", colorScheme: "red" });
   assert.equal(X.returnOf(null).label, "Not set");
-  assert.equal(X.lifeText({ value: 6, unit: "months", days: 180 }), "6 months (180 days)");
-  assert.equal(X.lifeText({ value: 1, unit: "days", days: 1 }), "1 day");
-  assert.equal(X.lifeText(null), "");
+  assert.equal(X.shelfDaysText(365), "365 days (1 year)");
+  assert.equal(X.shelfDaysText(180), "180 days (6 months)");
+  assert.equal(X.shelfDaysText(1080), "1080 days (36 months)");
+  assert.equal(X.shelfDaysText(45), "45 days");
+  assert.equal(X.shelfDaysText(1), "1 day");
+  assert.equal(X.shelfDaysText(null), "");
 }));

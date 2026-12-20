@@ -123,20 +123,25 @@ function returnOf(v) {
   return r ? { label: "Returnable", colorScheme: "green" } : { label: "NO RETURN", colorScheme: "red" };
 }
 
-/** "6 months (180 days)" from { value, unit, days }; "" when not captured. */
-function lifeText(life) {
-  if (!life || life.value == null) return "";
-  const v = Number(life.value);
-  const unit = life.unit || "days";
-  const word = v === 1 ? unit.replace(/s$/, "") : unit;
-  return unit === "days" ? `${v} ${word}` : `${v} ${word} (${life.days} days)`;
+/**
+ * RetailPilot total_shelf_life_in_days as text: "365 days (1 year)",
+ * "180 days (6 months)", "45 days"; "" when RetailPilot has none.
+ */
+function shelfDaysText(days) {
+  if (days === null || days === undefined || days === "") return "";
+  const d = Number(days);
+  if (!(d > 0)) return "";
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  if (d % 365 === 0) return `${plural(d, "day")} (${plural(d / 365, "year")})`;
+  if (d >= 60 && d % 30 === 0) return `${plural(d, "day")} (${plural(d / 30, "month")})`;
+  return plural(d, "day");
 }
 
 module.exports = {
   returnAllowed,
   isNoReturn,
   returnOf,
-  lifeText,
+  shelfDaysText,
   STATUSES,
   statusOf,
   DATE_OPTIONS,
