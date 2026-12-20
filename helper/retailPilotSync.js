@@ -14,7 +14,7 @@ const retailPilotSync = {
   status: () =>
     unwrap(API.get("/retailpilot/status"), "Failed to fetch RetailPilot sync status").then((b) => b.data ?? []),
 
-  // Start a sync now. Stock & Prices, GRNs, Article Store Master and Distributors run in the background; Products,
+  // Start a sync now. Stock & Prices, GRNs, Article Store Master, Distributors and Barcodes run in the background; Products,
   // Purchases and Debit Notes answer when done.
   start: async (key) => {
     if (key === "stock") return unwrap(API.post("/retailpilot/stock-sync", {}), "Failed to start the sync");
@@ -23,6 +23,7 @@ const retailPilotSync = {
       return unwrap(API.post("/retailpilot/article-store-master-sync", {}), "Failed to start the build");
     }
     if (key === "suppliers") return unwrap(API.post("/retailpilot/supplier-sync", {}), "Failed to start the distributor sync");
+    if (key === "barcodes") return unwrap(API.post("/retailpilot/barcode-sync", {}), "Failed to start the barcode sync");
     if (key === "products") {
       return product.sync().catch((err) => {
         throw new Error(typeof err === "string" ? err : err?.message || "Product sync failed");
