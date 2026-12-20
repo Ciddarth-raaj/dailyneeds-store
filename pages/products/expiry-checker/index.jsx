@@ -2,7 +2,7 @@ import React, { useMemo, useState, useCallback } from "react";
 import { useRouter } from "next/router";
 import GlobalWrapper from "../../../components/globalWrapper/globalWrapper";
 import CustomContainer from "../../../components/CustomContainer";
-import { Button, Flex, Text } from "@chakra-ui/react";
+import { Button, Text } from "@chakra-ui/react";
 import AgGrid from "../../../components/AgGrid";
 import { useProductsExpiryCheckers } from "../../../customHooks/useProductsExpiryCheckers";
 import useOutlets from "../../../customHooks/useOutlets";
@@ -141,34 +141,15 @@ function ExpiryCheckerListing() {
         title="Expiry Checker"
         filledHeader
         rightSection={
-          <Flex gap={2}>
+          canAdd ? (
             <Button
+              colorScheme="purple"
               size="sm"
-              variant="outline"
-              onClick={() => router.push("/products/expiry-checker/report")}
+              onClick={() => router.push("/products/expiry-checker/create")}
             >
-              Report
+              Add
             </Button>
-            {canAdd ? (
-              <Button
-                size="sm"
-                variant="outline"
-                colorScheme="purple"
-                onClick={() => router.push("/products/expiry-checker/scan")}
-              >
-                Scan photos
-              </Button>
-            ) : null}
-            {canAdd ? (
-              <Button
-                colorScheme="purple"
-                size="sm"
-                onClick={() => router.push("/products/expiry-checker/create")}
-              >
-                Add
-              </Button>
-            ) : null}
-          </Flex>
+          ) : null
         }
       >
         {loading ? (
