@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import {
+  Alert,
+  AlertDescription,
+  AlertIcon,
   Box,
   Button,
   Flex,
@@ -26,10 +29,12 @@ import ItemFinder, { ItemCard } from "../../components/expiryLog/ItemFinder";
 import {
   getShelfLifeConfig,
   lookupShelfLifeBarcode,
+  readShelfLifePhoto,
   saveShelfLife,
   searchShelfLifeItems,
 } from "../../helper/shelfLife";
-import { UNITS, buildShelfLifeBody, shelfLifeFromDates, shelfLifeText } from "../../util/shelfLife";
+import { UNITS, buildShelfLifeBody, formFromPhoto, shelfLifeFromDates, shelfLifeText } from "../../util/shelfLife";
+import { photoToBase64Jpeg } from "../../util/photoBase64";
 
 const EMPTY_LIFE = { source: "best_before", value: "", unit: "months", precision: "month", mfg: "", expiry: "" };
 const EMPTY_FORM = { item: null, notInMasterName: "", barcode: "", captureMode: "manual", ...EMPTY_LIFE };
@@ -49,7 +54,11 @@ function ShelfLifeCapture() {
   const [existing, setExisting] = useState(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState([]);
+  // Dates read from a photo: { ai_call_id, confidence, date_text, photo_issue, filled }.
+  const [photo, setPhoto] = useState(null);
+  const [reading, setReading] = useState(false);
   const valueRef = useRef(null);
+  const photoRef = useRef(null);
 
   useEffect(() => {
     getShelfLifeConfig()
@@ -73,10 +82,12 @@ function ShelfLifeCapture() {
     setFinderKey((k) => k + 1);
     setForm(EMPTY_FORM);
     setExisting(null);
+    setPhoto(null);
   };
 
   const onFound = (found) => {
     set({ ...found, ...EMPTY_LIFE });
+    setPhoto(null);
     setStep("confirm");
     setTimeout(() => valueRef.current && valueRef.current.focus(), 50);
   };
@@ -85,6 +96,8 @@ function ShelfLifeCapture() {
     const built = buildShelfLifeBody(form);
     if (built.error) return toast.error(built.error);
     const body = { ...built.body };
+    // The server compares what is saved with what the photo gave.
+    if (photo && photo.filled) body.ai_call_id = photo.ai_call_id;
     if (replace) {
       body.on_existing = "replace";
       body.existing_id = existing.id;
@@ -105,6 +118,26 @@ function ShelfLifeCapture() {
       toast.error("Could not reach the server");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const readPhoto = async (file) => {
+    if (!file) return;
+    setReading(true);
+    try {
+      const image = await photoToBase64Jpeg(file);
+      const r = await readShelfLifePhoto({ image, media_type: "image/jpeg" });
+      if (r.code !== 200) return toast.error(r.msg || "Could not read the photo - type the dates");
+      const d = r.data;
+      const filled = formFromPhoto(d.form);
+      if (filled) set({ ...EMPTY_LIFE, ...filled });
+      setPhoto({ ai_call_id: d.ai_call_id, confidence: d.confidence, date_text: d.date_text, photo_issue: d.photo_issue, filled: !!filled });
+      if (!filled) toast.error(d.photo_issue || "No dates found - retake the photo or type them");
+    } catch (e) {
+      toast.error(e.message || "Could not read the photo");
+    } finally {
+      setReading(false);
+      if (photoRef.current) photoRef.current.value = "";
     }
   };
 
@@ -140,6 +173,62 @@ function ShelfLifeCapture() {
               {step === "confirm" && (
                 <Stack spacing={4}>
                   <ItemCard found={form} />
+
+                  {config.photo_enabled ? (
+                    <Box>
+                      <input
+                        ref={photoRef}
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        style={{ display: "none" }}
+                        data-testid="shelf-photo-input"
+                        onChange={(e) => readPhoto(e.target.files && e.target.files[0])}
+                      />
+                      <Button
+                        size="lg"
+                        w="100%"
+                        colorScheme="purple"
+                        variant="outline"
+                        onClick={() => photoRef.current && photoRef.current.click()}
+                        isLoading={reading}
+                        loadingText="Reading the dates..."
+                      >
+                        {photo ? "Retake photo of the dates" : "Read dates from photo"}
+                      </Button>
+                      <Text fontSize="xs" color="gray.500" mt={1}>
+                        Photograph the MFG / expiry / best before panel, close and in focus. Or type below.
+                      </Text>
+                      {photo && photo.filled ? (
+                        <Alert
+                          status={photo.confidence === "high" ? "success" : "warning"}
+                          mt={3}
+                          borderRadius="md"
+                          data-testid="photo-result"
+                        >
+                          <AlertIcon />
+                          <AlertDescription fontSize="sm">
+                            {photo.confidence === "high"
+                              ? "Filled from the photo. Check it matches the pack before saving."
+                              : "Check this: the photo was hard to read. Compare every date with the pack."}
+                            {photo.date_text ? (
+                              <Text mt={1} fontFamily="mono" fontSize="xs">
+                                Read: {photo.date_text}
+                              </Text>
+                            ) : null}
+                            {photo.photo_issue ? <Text mt={1}>{photo.photo_issue}</Text> : null}
+                          </AlertDescription>
+                        </Alert>
+                      ) : photo ? (
+                        <Alert status="error" mt={3} borderRadius="md" data-testid="photo-result">
+                          <AlertIcon />
+                          <AlertDescription fontSize="sm">
+                            {photo.photo_issue || "No dates found in the photo."} Retake it or type the shelf life below.
+                          </AlertDescription>
+                        </Alert>
+                      ) : null}
+                    </Box>
+                  ) : null}
 
                   <FormControl>
                     <FormLabel>What is printed on the pack?</FormLabel>

@@ -17,3 +17,13 @@ export const updateShelfLife = async (id, body) => (await API.patch(`/shelf-life
 export const getShelfLifeList = async (filters = {}) => (await API.get(`/shelf-life?${toQueryString(filters)}`)).data;
 
 export const getShelfLifeSuppliers = async () => (await API.get(`/shelf-life/suppliers`)).data;
+
+/** Read the dates from a photo of the pack. body: { image (base64), media_type }. Saves nothing. */
+export const readShelfLifePhoto = async (body) => {
+  try {
+    return (await API.post(`/shelf-life/read-photo`, body, { timeout: 60000 })).data;
+  } catch (e) {
+    const data = e && e.response && e.response.data;
+    return data && typeof data === "object" ? data : { code: 500, msg: "Could not reach the server" };
+  }
+};

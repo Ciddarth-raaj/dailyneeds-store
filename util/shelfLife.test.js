@@ -38,4 +38,15 @@ describe("shelf life screen rules", () => {
     assert.equal(U.printedAs({ source: "dates", date_precision: "month", mfg_date: "2026-10-01", expiry_date: "2027-07-31" }), "MFG 2026-10 → EXP 2027-07");
     assert.equal(U.printedAs({ source: "best_before" }), "Best before");
   });
+
+  it("fills the form from the photo reading; badge for how it was entered", () => {
+    assert.deepEqual(U.formFromPhoto({ source: "best_before", value: 9, unit: "months" }), { source: "best_before", value: "9", unit: "months" });
+    assert.deepEqual(U.formFromPhoto({ source: "dates", precision: "month", mfg: "2026-10", expiry: "2027-07" }), {
+      source: "dates", precision: "month", mfg: "2026-10", expiry: "2027-07",
+    });
+    assert.equal(U.formFromPhoto(null), null);
+    assert.equal(U.formFromPhoto({ source: "best_before", value: 0, unit: "months" }), null);
+    assert.equal(U.dateSourceOf({ date_source: "ai_accepted" }).label, "Photo (AI)");
+    assert.equal(U.dateSourceOf({}).label, "Typed");
+  });
 });

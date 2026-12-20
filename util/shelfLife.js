@@ -80,4 +80,30 @@ function printedAs(row) {
   return `MFG ${cut(row.mfg_date)} → EXP ${cut(row.expiry_date)}`;
 }
 
-module.exports = { UNITS, shelfLifeText, shelfLifeFromDates, buildShelfLifeBody, printedAs };
+/**
+ * The capture form fields for what the photo reading returned (POST
+ * /shelf-life/read-photo `form`), or null when nothing was read.
+ */
+function formFromPhoto(ai) {
+  if (!ai) return null;
+  if (ai.source === "best_before" && Number(ai.value) >= 1 && UNITS.some((u) => u.key === ai.unit)) {
+    return { source: "best_before", value: String(ai.value), unit: ai.unit };
+  }
+  if (ai.source === "dates" && (ai.precision === "day" || ai.precision === "month") && ai.mfg && ai.expiry) {
+    return { source: "dates", precision: ai.precision, mfg: ai.mfg, expiry: ai.expiry };
+  }
+  return null;
+}
+
+const DATE_SOURCES = {
+  typed: { label: "Typed", colorScheme: "gray" },
+  ai_accepted: { label: "Photo (AI)", colorScheme: "green" },
+  ai_corrected: { label: "Photo, corrected", colorScheme: "orange" },
+};
+
+/** How the value was entered, for the list's badge column. */
+function dateSourceOf(row) {
+  return DATE_SOURCES[(row && row.date_source) || "typed"] || DATE_SOURCES.typed;
+}
+
+module.exports = { UNITS, shelfLifeText, shelfLifeFromDates, buildShelfLifeBody, printedAs, formFromPhoto, dateSourceOf };
