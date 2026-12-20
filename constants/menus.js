@@ -563,6 +563,18 @@ const ALL_PAGES_MENU = {
             selected: false,
             location: "/products/expiry-checker/assigned-products",
           },
+          scan_expiry_photos: {
+            title: "Scan Photos",
+            permission: "add_expiry_checker",
+            selected: false,
+            location: "/products/expiry-checker/scan",
+          },
+          view_expiry_log_report: {
+            title: "Expiry Log Report",
+            permission: "view_expiry_checker",
+            selected: false,
+            location: "/products/expiry-checker/report",
+          },
         },
       },
     },
