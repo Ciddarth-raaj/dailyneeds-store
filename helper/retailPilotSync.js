@@ -24,7 +24,6 @@ const retailPilotSync = {
     }
     if (key === "suppliers") return unwrap(API.post("/retailpilot/supplier-sync", {}), "Failed to start the distributor sync");
     if (key === "barcodes") return unwrap(API.post("/retailpilot/barcode-sync", {}), "Failed to start the barcode sync");
-    if (key === "return_flags") return unwrap(API.post("/retailpilot/return-flag-sync", {}), "Failed to start the purchase return sync");
     if (key === "products") {
       return product.sync().catch((err) => {
         throw new Error(typeof err === "string" ? err : err?.message || "Product sync failed");
