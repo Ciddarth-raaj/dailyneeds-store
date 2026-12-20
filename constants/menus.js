@@ -563,6 +563,18 @@ const ALL_PAGES_MENU = {
             selected: false,
             location: "/products/expiry-checker/assigned-products",
           },
+          expiry_log: {
+            title: "Expiry Log",
+            permission: "view_expiry_log",
+            selected: false,
+            location: "/expiry-log",
+          },
+          expiry_capture: {
+            title: "Expiry Capture",
+            permission: "add_expiry_log",
+            selected: false,
+            location: "/expiry-log/capture",
+          },
         },
       },
     },
