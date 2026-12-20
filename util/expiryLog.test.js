@@ -49,3 +49,16 @@ describe("expiry log screen rules", () => {
     assert.equal(U.toQueryString({ status: "open", days: "", outlet_id: 3, q: null }), "status=open&outlet_id=3");
   });
 });
+
+describe("purchase return and shelf life", () => it("flags and text", () => {
+  const X = U;
+  assert.equal(X.isNoReturn(0), true);
+  assert.equal(X.isNoReturn("0"), true);
+  assert.equal(X.isNoReturn(1), false);
+  assert.equal(X.isNoReturn(null), false);
+  assert.deepEqual(X.returnOf(0), { label: "NO RETURN", colorScheme: "red" });
+  assert.equal(X.returnOf(null).label, "Not set");
+  assert.equal(X.lifeText({ value: 6, unit: "months", days: 180 }), "6 months (180 days)");
+  assert.equal(X.lifeText({ value: 1, unit: "days", days: 1 }), "1 day");
+  assert.equal(X.lifeText(null), "");
+}));

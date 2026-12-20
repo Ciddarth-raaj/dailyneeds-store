@@ -107,7 +107,36 @@ function toQueryString(filters = {}) {
     .join("&");
 }
 
+
+/**
+ * Purchase return (RetailPilot purchase_return_allowed, synced daily):
+ * 1 / true = returnable, 0 / false = no return, null = RetailPilot has no value.
+ */
+function returnAllowed(v) {
+  if (v === null || v === undefined || v === "") return null;
+  return !(v === 0 || v === false || v === "0" || v === "false");
+}
+const isNoReturn = (v) => returnAllowed(v) === false;
+function returnOf(v) {
+  const r = returnAllowed(v);
+  if (r === null) return { label: "Not set", colorScheme: "gray" };
+  return r ? { label: "Returnable", colorScheme: "green" } : { label: "NO RETURN", colorScheme: "red" };
+}
+
+/** "6 months (180 days)" from { value, unit, days }; "" when not captured. */
+function lifeText(life) {
+  if (!life || life.value == null) return "";
+  const v = Number(life.value);
+  const unit = life.unit || "days";
+  const word = v === 1 ? unit.replace(/s$/, "") : unit;
+  return unit === "days" ? `${v} ${word}` : `${v} ${word} (${life.days} days)`;
+}
+
 module.exports = {
+  returnAllowed,
+  isNoReturn,
+  returnOf,
+  lifeText,
   STATUSES,
   statusOf,
   DATE_OPTIONS,

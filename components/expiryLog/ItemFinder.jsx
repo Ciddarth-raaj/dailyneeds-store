@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Badge, Box, Button, Divider, Flex, Image, Input, Stack, Text } from "@chakra-ui/react";
 import toast from "react-hot-toast";
 import BarcodeScanner from "./BarcodeScanner";
+import { isNoReturn, returnOf, lifeText } from "../../util/expiryLog";
 
 export const itemName = (i) => (i ? i.de_display_name || i.de_name || `Item ${i.product_id}` : "");
 
@@ -34,17 +35,62 @@ export function ItemRow({ item, onPick }) {
           {item.mrp != null ? ` · MRP ₹${item.mrp}` : ""}
         </Text>
       </Box>
+      {isNoReturn(item.return_allowed) ? (
+        <Badge colorScheme="red" variant="solid" flexShrink={0}>
+          No return
+        </Badge>
+      ) : null}
     </Flex>
   );
 }
 
-/** The chosen item at the top of a confirm screen. */
+/** A rubber-stamp style "NO RETURN PRODUCT" mark over the item card. */
+export function NoReturnStamp() {
+  return (
+    <Box
+      position="absolute"
+      top="50%"
+      right={{ base: 2, md: 6 }}
+      transform="translateY(-50%) rotate(-12deg)"
+      border="3px solid"
+      borderColor="red.600"
+      color="red.600"
+      borderRadius="md"
+      px={2}
+      py={1}
+      fontWeight={900}
+      fontSize={{ base: "sm", md: "md" }}
+      letterSpacing="wider"
+      textAlign="center"
+      lineHeight="1.1"
+      bg="rgba(255,255,255,0.85)"
+      pointerEvents="none"
+      data-testid="no-return-stamp"
+    >
+      NO RETURN
+      <br />
+      PRODUCT
+    </Box>
+  );
+}
+
+/** The chosen item at the top of a confirm screen, with its shelf life and purchase return. */
 export function ItemCard({ found }) {
   const { item, barcode, notInMasterName } = found || {};
+  const noReturn = item && isNoReturn(item.return_allowed);
+  const ret = item ? returnOf(item.return_allowed) : null;
   return (
-    <Box p={3} borderWidth="1px" borderRadius="md" bg="white">
+    <Box
+      position="relative"
+      p={3}
+      borderWidth={noReturn ? "3px" : "1px"}
+      borderColor={noReturn ? "red.500" : undefined}
+      borderRadius="md"
+      bg={noReturn ? "red.50" : "white"}
+      overflow="hidden"
+    >
       {item ? (
-        <Flex gap={3} align="center">
+        <Flex gap={3} align="center" pr={noReturn ? { base: "92px", md: "140px" } : 0}>
           {item.image_url ? <Image src={item.image_url} alt="" w="56px" h="56px" objectFit="contain" /> : null}
           <Box>
             <Text fontWeight={700}>{itemName(item)}</Text>
@@ -58,6 +104,14 @@ export function ItemCard({ found }) {
                 Barcode {barcode}
               </Text>
             ) : null}
+            <Flex gap={2} mt={1} wrap="wrap" align="center">
+              <Badge colorScheme={ret.colorScheme} variant={noReturn ? "solid" : "subtle"}>
+                Purchase return: {noReturn ? "No" : ret.label === "Returnable" ? "Yes" : "not set"}
+              </Badge>
+              <Text fontSize="xs" color="gray.600">
+                Shelf life: {lifeText(item.shelf_life) || "not captured"}
+              </Text>
+            </Flex>
           </Box>
         </Flex>
       ) : (
@@ -68,6 +122,7 @@ export function ItemCard({ found }) {
           </Text>
         </Box>
       )}
+      {noReturn ? <NoReturnStamp /> : null}
     </Box>
   );
 }

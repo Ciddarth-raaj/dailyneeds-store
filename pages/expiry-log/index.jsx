@@ -40,6 +40,9 @@ import {
   isOverdue,
   istToday,
   statusOf,
+  returnOf,
+  isNoReturn,
+  lifeText,
 } from "../../util/expiryLog";
 
 const money = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
@@ -50,7 +53,7 @@ function ExpiryLog() {
   const [configError, setConfigError] = useState("");
   const { outlets } = useOutlets({ directory: true });
   const [suppliers, setSuppliers] = useState([]);
-  const [filters, setFilters] = useState({ outlet_id: "", status: "open", days: "", supplier: "", precision: "", not_in_master: false, q: "" });
+  const [filters, setFilters] = useState({ outlet_id: "", status: "open", days: "", supplier: "", precision: "", return_flag: "", not_in_master: false, q: "" });
   const [qInput, setQInput] = useState("");
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -97,6 +100,7 @@ function ExpiryLog() {
       overdue: { count: overdue.length, value: sum(overdue) },
       near: { count: near.length, value: sum(near) },
       notInMaster: rows.filter((r) => r.item_code == null).length,
+      noReturn: { count: open.filter((r) => isNoReturn(r.return_allowed)).length, value: sum(open.filter((r) => isNoReturn(r.return_allowed))) },
     };
   }, [rows, nearDays]);
 
@@ -114,6 +118,20 @@ function ExpiryLog() {
       { field: "item_code", headerName: "Item Code", valueGetter: (p) => (p.data?.item_code == null ? "Not in master" : p.data.item_code) },
       { field: "brand_name", headerName: "Brand", hideByDefault: true },
       { field: "outlet_name", headerName: "Outlet", valueGetter: (p) => p.data?.outlet_name || p.data?.outlet_code },
+      {
+        field: "return_allowed",
+        headerName: "Purchase Return",
+        type: "badge-column",
+        valueGetter: (p) => returnOf(p.data?.return_allowed),
+        width: 150,
+      },
+      {
+        field: "item_shelf_life_days",
+        headerName: "Shelf Life",
+        valueGetter: (p) =>
+          lifeText({ value: p.data?.item_shelf_life_value, unit: p.data?.item_shelf_life_unit, days: p.data?.item_shelf_life_days }),
+        comparator: (a, b, nodeA, nodeB) => (nodeA?.data?.item_shelf_life_days ?? Infinity) - (nodeB?.data?.item_shelf_life_days ?? Infinity),
+      },
       { field: "qty", headerName: "Qty (pcs)", width: 110 },
       { field: "mrp", headerName: "MRP", valueGetter: (p) => p.data?.mrp ?? p.data?.master_mrp ?? "" },
       { field: "value_at_mrp", headerName: "Value at MRP", valueGetter: (p) => (p.data?.value_at_mrp == null ? "" : Number(p.data.value_at_mrp)) },
@@ -271,6 +289,14 @@ function ExpiryLog() {
                   ))}
                 </Select>
               </FormControl>
+              <FormControl w="160px">
+                <FormLabel fontSize="xs">Purchase return</FormLabel>
+                <Select size="sm" value={filters.return_flag} onChange={(e) => setF({ return_flag: e.target.value })}>
+                  <option value="">Any</option>
+                  <option value="no">No return only</option>
+                  <option value="yes">Returnable only</option>
+                </Select>
+              </FormControl>
               <FormControl w="150px">
                 <FormLabel fontSize="xs">Date printed</FormLabel>
                 <Select size="sm" value={filters.precision} onChange={(e) => setF({ precision: e.target.value })}>
@@ -297,7 +323,8 @@ function ExpiryLog() {
             </Flex>
 
             <Text fontSize="xs" color="gray.500" mb={2}>
-              Open entries past their expiry are shown in red. Use the grid&apos;s export for Excel.
+              Open entries past their expiry are shown in red; no-return items have a red bar on the left and are in bold
+              ({summary.noReturn.count} open, {money(summary.noReturn.value)} at MRP). Use the grid&apos;s export for Excel.
             </Text>
 
             <AgGrid
@@ -307,8 +334,15 @@ function ExpiryLog() {
               loading={loading}
               gridOptions={{
                 getRowId: (p) => String(p.data?.id),
-                getRowStyle: (p) =>
-                  isOverdue(p.data) ? { background: "#FED7D7", color: "#9B2C2C" } : isNear(p.data, nearDays) ? { background: "#FEFCBF" } : undefined,
+                getRowStyle: (p) => {
+                  const base = isOverdue(p.data)
+                    ? { background: "#FED7D7", color: "#9B2C2C" }
+                    : isNear(p.data, nearDays)
+                    ? { background: "#FEFCBF" }
+                    : {};
+                  // No-return items: a thick red bar on the left of the row.
+                  return isNoReturn(p.data?.return_allowed) ? { ...base, boxShadow: "inset 6px 0 0 #C53030", fontWeight: 600 } : base;
+                },
               }}
             />
           </>

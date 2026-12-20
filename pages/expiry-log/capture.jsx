@@ -32,7 +32,7 @@ import {
   saveExpiryEntry,
   searchItems,
 } from "../../helper/expiryLog";
-import { DATE_OPTIONS, buildSaveBody, daysLeftText, expiryText } from "../../util/expiryLog";
+import { DATE_OPTIONS, buildSaveBody, daysLeftText, expiryText, isNoReturn } from "../../util/expiryLog";
 
 const EMPTY_FORM = {
   item: null,
@@ -90,6 +90,10 @@ function ExpiryCapture() {
   const onFound = (found) => {
     set(found);
     setStep("confirm");
+    if (found && found.item && isNoReturn(found.item.return_allowed)) {
+      toast.error("NO RETURN PRODUCT: the supplier will not take this back", { duration: 4000 });
+      if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
     setTimeout(() => qtyRef.current && qtyRef.current.focus(), 50);
   };
 
