@@ -49,4 +49,18 @@ describe("shelf life screen rules", () => {
     assert.equal(U.dateSourceOf({ date_source: "ai_accepted" }).label, "Photo (AI)");
     assert.equal(U.dateSourceOf({}).label, "Typed");
   });
+
+  it("net weight: optional, g or ml, positive", () => {
+    const base = { item: { product_id: 7 }, source: "best_before", value: "4", unit: "months" };
+    assert.equal(U.buildShelfLifeBody(base).body.net_qty, undefined);
+    assert.deepEqual(
+      (({ net_qty, net_qty_unit }) => ({ net_qty, net_qty_unit }))(U.buildShelfLifeBody({ ...base, netQty: "52", netUnit: "g" }).body),
+      { net_qty: 52, net_qty_unit: "g" }
+    );
+    assert.equal(U.buildShelfLifeBody({ ...base, netQty: "500", netUnit: "ml" }).body.net_qty_unit, "ml");
+    assert.ok(U.buildShelfLifeBody({ ...base, netQty: "0" }).error);
+    assert.equal(U.netQtyText({ net_qty: "52.00", net_qty_unit: "g" }), "52 g");
+    assert.equal(U.netQtyText({ net_qty: "12.50", net_qty_unit: "ml" }), "12.5 ml");
+    assert.equal(U.netQtyText({ net_qty: null }), "");
+  });
 });

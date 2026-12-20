@@ -69,7 +69,21 @@ function buildShelfLifeBody(form) {
     body.item_name = name;
   }
   if (f.barcode) body.scanned_barcode = String(f.barcode);
+  // Net weight / volume is optional; when typed it must be a positive number.
+  if (String(f.netQty == null ? "" : f.netQty).trim() !== "") {
+    const q = Number(f.netQty);
+    if (!Number.isFinite(q) || q <= 0) return { error: "Net weight must be a number above 0" };
+    body.net_qty = Math.round(q * 100) / 100;
+    body.net_qty_unit = f.netUnit === "ml" ? "ml" : "g";
+  }
   return { body };
+}
+
+/** "52 g", "1000 ml", or "" for the list. */
+function netQtyText(row) {
+  if (!row || row.net_qty == null || row.net_qty === "") return "";
+  const n = Number(row.net_qty);
+  return `${Number.isInteger(n) ? n : n.toFixed(2).replace(/0+$/, "")} ${row.net_qty_unit || "g"}`;
 }
 
 /** How it was printed, for the list. */
@@ -106,4 +120,4 @@ function dateSourceOf(row) {
   return DATE_SOURCES[(row && row.date_source) || "typed"] || DATE_SOURCES.typed;
 }
 
-module.exports = { UNITS, shelfLifeText, shelfLifeFromDates, buildShelfLifeBody, printedAs, formFromPhoto, dateSourceOf };
+module.exports = { netQtyText, UNITS, shelfLifeText, shelfLifeFromDates, buildShelfLifeBody, printedAs, formFromPhoto, dateSourceOf };

@@ -37,7 +37,8 @@ import { UNITS, buildShelfLifeBody, formFromPhoto, shelfLifeFromDates, shelfLife
 import { photoToBase64Jpeg } from "../../util/photoBase64";
 
 const EMPTY_LIFE = { source: "best_before", value: "", unit: "months", precision: "month", mfg: "", expiry: "" };
-const EMPTY_FORM = { item: null, notInMasterName: "", barcode: "", captureMode: "manual", ...EMPTY_LIFE };
+const EMPTY_QTY = { netQty: "", netUnit: "g" };
+const EMPTY_FORM = { item: null, notInMasterName: "", barcode: "", captureMode: "manual", ...EMPTY_LIFE, ...EMPTY_QTY };
 
 const SOURCES = [
   { key: "best_before", label: "Best before" },
@@ -86,7 +87,7 @@ function ShelfLifeCapture() {
   };
 
   const onFound = (found) => {
-    set({ ...found, ...EMPTY_LIFE });
+    set({ ...found, ...EMPTY_LIFE, ...EMPTY_QTY });
     setPhoto(null);
     setStep("confirm");
     setTimeout(() => valueRef.current && valueRef.current.focus(), 50);
@@ -131,6 +132,10 @@ function ShelfLifeCapture() {
       const d = r.data;
       const filled = formFromPhoto(d.form);
       if (filled) set({ ...EMPTY_LIFE, ...filled });
+      // Net weight: fill only when read and the field is still empty.
+      if (d.net_qty && d.net_qty.value > 0) {
+        setForm((f) => (String(f.netQty).trim() ? f : { ...f, netQty: String(d.net_qty.value), netUnit: d.net_qty.unit === "ml" ? "ml" : "g" }));
+      }
       setPhoto({ ai_call_id: d.ai_call_id, confidence: d.confidence, date_text: d.date_text, photo_issue: d.photo_issue, filled: !!filled });
       if (!filled) toast.error(d.photo_issue || "No dates found - retake the photo or type them");
     } catch (e) {
@@ -308,6 +313,36 @@ function ShelfLifeCapture() {
                       ) : null}
                     </FormControl>
                   )}
+
+                  <FormControl>
+                    <FormLabel>Net weight (if printed)</FormLabel>
+                    <Flex gap={3} align="center">
+                      <Input
+                        size="lg"
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        placeholder="e.g. 52"
+                        value={form.netQty}
+                        onChange={(e) => set({ netQty: e.target.value })}
+                        data-testid="net-qty"
+                        flex={1}
+                      />
+                      <RadioGroup value={form.netUnit} onChange={(v) => set({ netUnit: v })}>
+                        <Stack direction="row" spacing={4}>
+                          <Radio value="g" size="lg">
+                            g
+                          </Radio>
+                          <Radio value="ml" size="lg">
+                            ml
+                          </Radio>
+                        </Stack>
+                      </RadioGroup>
+                    </Flex>
+                    <Text fontSize="xs" color="gray.500" mt={1}>
+                      1 kg = 1000 g, 1 L = 1000 ml. Leave empty if not shown.
+                    </Text>
+                  </FormControl>
 
                   {enteredText ? (
                     <Box p={3} bg="purple.50" borderRadius="md">

@@ -24,7 +24,7 @@ import GlobalWrapper from "../../components/globalWrapper/globalWrapper";
 import CustomContainer from "../../components/CustomContainer";
 import AgGrid from "../../components/AgGrid";
 import { getShelfLifeConfig, getShelfLifeList, getShelfLifeSuppliers, updateShelfLife } from "../../helper/shelfLife";
-import { UNITS, dateSourceOf, printedAs, shelfLifeText } from "../../util/shelfLife";
+import { UNITS, dateSourceOf, netQtyText, printedAs, shelfLifeText } from "../../util/shelfLife";
 
 function ShelfLifeList() {
   const router = useRouter();
@@ -72,6 +72,7 @@ function ShelfLifeList() {
       { field: "item_code", headerName: "Item Code", valueGetter: (p) => (p.data?.item_code == null ? "Not in master" : p.data.item_code) },
       { field: "shelf_life", headerName: "Shelf Life", valueGetter: (p) => shelfLifeText(p.data), minWidth: 170 },
       { field: "shelf_life_days", headerName: "Days" },
+      { field: "net_qty", headerName: "Net Qty", valueGetter: (p) => netQtyText(p.data) },
       { field: "printed_as", headerName: "Printed As", valueGetter: (p) => printedAs(p.data), minWidth: 200 },
       { field: "date_source", headerName: "Entered", type: "badge-column", valueGetter: (p) => dateSourceOf(p.data) },
       { field: "brand_name", headerName: "Brand" },
