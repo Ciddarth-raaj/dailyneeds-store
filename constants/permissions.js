@@ -632,6 +632,14 @@ export const PERMISSIONS = {
     add_expiry_checker: "View Expiry Assigned Products",
   },
 
+  // Expiry Log (/expiry-log). Staff log and see their own outlet; with
+  // "Access All Stores" every outlet.
+  expiry_log: {
+    view_expiry_log: "View Expiry Log",
+    add_expiry_log: "Expiry Capture (scan, add, change qty / status at own outlet)",
+    manage_expiry_log: "Manage Expiry Log (change any outlet's entries; buyers)",
+  },
+
   // Uploads
   uploads: {
     view_stock_holding_report: "View Stock Holding Report",
