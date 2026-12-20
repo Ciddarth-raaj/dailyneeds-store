@@ -24,7 +24,7 @@ import GlobalWrapper from "../../components/globalWrapper/globalWrapper";
 import CustomContainer from "../../components/CustomContainer";
 import AgGrid from "../../components/AgGrid";
 import { getShelfLifeConfig, getShelfLifeList, getShelfLifeSuppliers, updateShelfLife } from "../../helper/shelfLife";
-import { UNITS, shelfLifeText } from "../../util/shelfLife";
+import { UNITS, printedAs, shelfLifeText } from "../../util/shelfLife";
 
 function ShelfLifeList() {
   const router = useRouter();
@@ -72,6 +72,7 @@ function ShelfLifeList() {
       { field: "item_code", headerName: "Item Code", valueGetter: (p) => (p.data?.item_code == null ? "Not in master" : p.data.item_code) },
       { field: "shelf_life", headerName: "Shelf Life", valueGetter: (p) => shelfLifeText(p.data), minWidth: 170 },
       { field: "shelf_life_days", headerName: "Days" },
+      { field: "printed_as", headerName: "Printed As", valueGetter: (p) => printedAs(p.data), minWidth: 200 },
       { field: "brand_name", headerName: "Brand" },
       { field: "supplier_name", headerName: "Supplier" },
       { field: "scanned_barcode", headerName: "Barcode", hideByDefault: true },
@@ -101,7 +102,7 @@ function ShelfLifeList() {
     if (!Number.isInteger(value) || value < 1) return toast.error("Enter a whole number");
     setSaving(true);
     try {
-      const r = await updateShelfLife(editing.id, { value, unit: editing.unit });
+      const r = await updateShelfLife(editing.id, { source: "best_before", value, unit: editing.unit });
       if (r.code !== 200) return toast.error(r.msg || "Could not save");
       setRows((list) => list.map((x) => (x.id === r.data.id ? r.data : x)));
       setEditing(null);

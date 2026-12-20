@@ -18,16 +18,50 @@ function shelfLifeText(row) {
   return unit === "days" ? `${v} ${word}` : `${v} ${word} (${row.shelf_life_days} days)`;
 }
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH_RE = /^\d{4}-\d{2}$/;
+
+/**
+ * Shelf life from the MFG and expiry printed on the pack, as the server
+ * works it out: days between full dates, months between month-only dates.
+ * Returns { value, unit, days } or { error }; empty dates give {}.
+ */
+function shelfLifeFromDates({ precision, mfg, expiry }) {
+  if (!mfg || !expiry) return {};
+  if (precision === "day") {
+    if (!DAY_RE.test(mfg) || !DAY_RE.test(expiry)) return { error: "Enter both dates" };
+    const days = Math.round((Date.parse(`${expiry}T00:00:00Z`) - Date.parse(`${mfg}T00:00:00Z`)) / 86400000);
+    if (!(days >= 1)) return { error: "Expiry must be after MFG" };
+    return { value: days, unit: "days", days };
+  }
+  if (!MONTH_RE.test(mfg) || !MONTH_RE.test(expiry)) return { error: "Enter both months" };
+  const [y1, m1] = mfg.split("-").map(Number);
+  const [y2, m2] = expiry.split("-").map(Number);
+  const months = (y2 - y1) * 12 + (m2 - m1);
+  if (months < 1) return { error: "Expiry month must be after the MFG month" };
+  return { value: months, unit: "months", days: months * 30 };
+}
+
 /**
  * The save body from the capture form.
- * form: { item, notInMasterName, barcode, captureMode, value, unit }
+ * form: { item, notInMasterName, barcode, captureMode, source,
+ *         value, unit                      (source best_before)
+ *         precision, mfg, expiry }         (source dates)
  */
 function buildShelfLifeBody(form) {
   const f = form || {};
-  const value = Number(f.value);
-  if (!Number.isInteger(value) || value < 1) return { error: "Enter the shelf life as a whole number" };
-  if (!UNITS.some((u) => u.key === f.unit)) return { error: "Choose days, months or years" };
-  const body = { capture_mode: f.captureMode === "barcode" ? "barcode" : "manual", value, unit: f.unit };
+  let body;
+  if (f.source === "dates") {
+    if (!f.mfg || !f.expiry) return { error: f.precision === "month" ? "Enter the MFG and expiry months" : "Enter the MFG and expiry dates" };
+    const r = shelfLifeFromDates(f);
+    if (r.error) return { error: r.error };
+    body = { capture_mode: f.captureMode === "barcode" ? "barcode" : "manual", source: "dates", precision: f.precision, mfg: f.mfg, expiry: f.expiry };
+  } else {
+    const value = Number(f.value);
+    if (!Number.isInteger(value) || value < 1) return { error: "Enter the shelf life as a whole number" };
+    if (!UNITS.some((u) => u.key === f.unit)) return { error: "Choose days, months or years" };
+    body = { capture_mode: f.captureMode === "barcode" ? "barcode" : "manual", source: "best_before", value, unit: f.unit };
+  }
   if (f.item && f.item.product_id) body.item_code = Number(f.item.product_id);
   else {
     const name = String(f.notInMasterName || "").trim();
@@ -38,4 +72,12 @@ function buildShelfLifeBody(form) {
   return { body };
 }
 
-module.exports = { UNITS, shelfLifeText, buildShelfLifeBody };
+/** How it was printed, for the list. */
+function printedAs(row) {
+  if (!row) return "";
+  if (row.source !== "dates") return "Best before";
+  const cut = (d) => (row.date_precision === "month" ? String(d || "").slice(0, 7) : d);
+  return `MFG ${cut(row.mfg_date)} → EXP ${cut(row.expiry_date)}`;
+}
+
+module.exports = { UNITS, shelfLifeText, shelfLifeFromDates, buildShelfLifeBody, printedAs };

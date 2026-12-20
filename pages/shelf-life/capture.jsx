@@ -29,9 +29,15 @@ import {
   saveShelfLife,
   searchShelfLifeItems,
 } from "../../helper/shelfLife";
-import { UNITS, buildShelfLifeBody, shelfLifeText } from "../../util/shelfLife";
+import { UNITS, buildShelfLifeBody, shelfLifeFromDates, shelfLifeText } from "../../util/shelfLife";
 
-const EMPTY_FORM = { item: null, notInMasterName: "", barcode: "", captureMode: "manual", value: "", unit: "months" };
+const EMPTY_LIFE = { source: "best_before", value: "", unit: "months", precision: "month", mfg: "", expiry: "" };
+const EMPTY_FORM = { item: null, notInMasterName: "", barcode: "", captureMode: "manual", ...EMPTY_LIFE };
+
+const SOURCES = [
+  { key: "best_before", label: "Best before" },
+  { key: "dates", label: "MFG + Expiry" },
+];
 
 function ShelfLifeCapture() {
   const router = useRouter();
@@ -53,6 +59,15 @@ function ShelfLifeCapture() {
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
+  // What will be saved, shown before saving.
+  const entered =
+    form.source === "dates"
+      ? shelfLifeFromDates(form)
+      : Number(form.value) >= 1
+      ? { value: Number(form.value), unit: form.unit, days: Number(form.value) * ((UNITS.find((u) => u.key === form.unit) || {}).days || 1) }
+      : {};
+  const enteredText = entered.value ? shelfLifeText({ shelf_life_value: entered.value, shelf_life_unit: entered.unit, shelf_life_days: entered.days }) : "";
+
   const reset = () => {
     setStep("find");
     setFinderKey((k) => k + 1);
@@ -61,7 +76,7 @@ function ShelfLifeCapture() {
   };
 
   const onFound = (found) => {
-    set({ ...found, value: "", unit: "months" });
+    set({ ...found, ...EMPTY_LIFE });
     setStep("confirm");
     setTimeout(() => valueRef.current && valueRef.current.focus(), 50);
   };
@@ -126,32 +141,95 @@ function ShelfLifeCapture() {
                 <Stack spacing={4}>
                   <ItemCard found={form} />
 
-                  <FormControl isRequired>
-                    <FormLabel>Shelf life printed on the pack</FormLabel>
-                    <Input
-                      ref={valueRef}
-                      size="lg"
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      step={1}
-                      placeholder="e.g. 9"
-                      value={form.value}
-                      onChange={(e) => set({ value: e.target.value })}
-                    />
-                    <RadioGroup mt={3} value={form.unit} onChange={(v) => set({ unit: v })}>
+                  <FormControl>
+                    <FormLabel>What is printed on the pack?</FormLabel>
+                    <RadioGroup value={form.source} onChange={(v) => set({ source: v })}>
                       <Stack direction="row" spacing={6}>
-                        {UNITS.map((u) => (
-                          <Radio key={u.key} value={u.key} size="lg">
-                            {u.label}
+                        {SOURCES.map((o) => (
+                          <Radio key={o.key} value={o.key} size="lg">
+                            {o.label}
                           </Radio>
                         ))}
                       </Stack>
                     </RadioGroup>
-                    <Text fontSize="xs" color="gray.500" mt={2}>
-                      &quot;Best before 9 months from manufacture&quot; = 9 Months.
-                    </Text>
                   </FormControl>
+
+                  {form.source === "best_before" ? (
+                    <FormControl isRequired>
+                      <FormLabel>Best before</FormLabel>
+                      <Input
+                        ref={valueRef}
+                        size="lg"
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        step={1}
+                        placeholder="e.g. 9"
+                        value={form.value}
+                        onChange={(e) => set({ value: e.target.value })}
+                      />
+                      <RadioGroup mt={3} value={form.unit} onChange={(v) => set({ unit: v })}>
+                        <Stack direction="row" spacing={6}>
+                          {UNITS.map((u) => (
+                            <Radio key={u.key} value={u.key} size="lg">
+                              {u.label}
+                            </Radio>
+                          ))}
+                        </Stack>
+                      </RadioGroup>
+                      <Text fontSize="xs" color="gray.500" mt={2}>
+                        &quot;Best before 9 months from manufacture&quot; = 9 Months.
+                      </Text>
+                    </FormControl>
+                  ) : (
+                    <FormControl isRequired>
+                      <FormLabel>MFG and expiry printed</FormLabel>
+                      <RadioGroup value={form.precision} onChange={(v) => set({ precision: v, mfg: "", expiry: "" })}>
+                        <Stack direction="row" spacing={6}>
+                          <Radio value="day" size="lg">
+                            Date
+                          </Radio>
+                          <Radio value="month" size="lg">
+                            Month only
+                          </Radio>
+                        </Stack>
+                      </RadioGroup>
+                      <Text fontSize="sm" mt={3} mb={1}>
+                        MFG
+                      </Text>
+                      <Input
+                        size="lg"
+                        type={form.precision === "day" ? "date" : "month"}
+                        value={form.mfg}
+                        onChange={(e) => set({ mfg: e.target.value })}
+                      />
+                      <Text fontSize="sm" mt={3} mb={1}>
+                        Expiry
+                      </Text>
+                      <Input
+                        size="lg"
+                        type={form.precision === "day" ? "date" : "month"}
+                        value={form.expiry}
+                        onChange={(e) => set({ expiry: e.target.value })}
+                      />
+                      {entered.error ? (
+                        <Text fontSize="sm" color="red.500" mt={2}>
+                          {entered.error}
+                        </Text>
+                      ) : null}
+                    </FormControl>
+                  )}
+
+                  {enteredText ? (
+                    <Box p={3} bg="purple.50" borderRadius="md">
+                      <Text fontSize="sm" color="gray.600">
+                        Shelf life
+                      </Text>
+                      <Text fontSize="xl" fontWeight={700}>
+                        {enteredText}
+                      </Text>
+                    </Box>
+                  ) : null}
 
                   <Flex gap={2}>
                     <Button size="lg" flex={1} variant="outline" onClick={reset} isDisabled={busy}>
@@ -199,9 +277,7 @@ function ShelfLifeCapture() {
                     Recorded: <b>{shelfLifeText(existing)}</b>, by {existing.updated_by_name || existing.created_by_name || "-"} on{" "}
                     {String(existing.updated_at || existing.created_at || "").slice(0, 10)}
                   </Text>
-                  <Text mt={2}>
-                    You entered {shelfLifeText({ shelf_life_value: form.value, shelf_life_unit: form.unit, shelf_life_days: Number(form.value) * ((UNITS.find((u) => u.key === form.unit) || {}).days || 1) })}.
-                  </Text>
+                  <Text mt={2}>You entered {enteredText || "-"}.</Text>
                 </Stack>
               )}
             </ModalBody>

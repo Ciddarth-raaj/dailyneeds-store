@@ -17,12 +17,25 @@ describe("shelf life screen rules", () => {
   it("save body", () => {
     assert.deepEqual(
       U.buildShelfLifeBody({ item: { product_id: 100001 }, barcode: "8901063010314", captureMode: "barcode", value: "9", unit: "months" }).body,
-      { capture_mode: "barcode", value: 9, unit: "months", item_code: 100001, scanned_barcode: "8901063010314" }
+      { capture_mode: "barcode", source: "best_before", value: 9, unit: "months", item_code: 100001, scanned_barcode: "8901063010314" }
     );
     assert.equal(U.buildShelfLifeBody({ notInMasterName: " Pickle ", value: "1", unit: "years" }).body.item_name, "Pickle");
     assert.ok(U.buildShelfLifeBody({ notInMasterName: "P", value: "0", unit: "days" }).error);
     assert.ok(U.buildShelfLifeBody({ notInMasterName: "P", value: "2.5", unit: "days" }).error);
     assert.ok(U.buildShelfLifeBody({ notInMasterName: "P", value: "2", unit: "weeks" }).error);
     assert.ok(U.buildShelfLifeBody({ value: "2", unit: "days" }).error);
+  });
+  it("from MFG and expiry dates", () => {
+    assert.deepEqual(U.shelfLifeFromDates({ precision: "day", mfg: "2026-10-01", expiry: "2027-03-30" }), { value: 180, unit: "days", days: 180 });
+    assert.deepEqual(U.shelfLifeFromDates({ precision: "month", mfg: "2026-10", expiry: "2027-07" }), { value: 9, unit: "months", days: 270 });
+    assert.deepEqual(U.shelfLifeFromDates({ precision: "month", mfg: "", expiry: "2027-07" }), {});
+    assert.ok(U.shelfLifeFromDates({ precision: "month", mfg: "2027-07", expiry: "2027-07" }).error);
+    assert.deepEqual(
+      U.buildShelfLifeBody({ item: { product_id: 7 }, captureMode: "barcode", source: "dates", precision: "month", mfg: "2026-10", expiry: "2027-07" }).body,
+      { capture_mode: "barcode", source: "dates", precision: "month", mfg: "2026-10", expiry: "2027-07", item_code: 7 }
+    );
+    assert.ok(U.buildShelfLifeBody({ item: { product_id: 7 }, source: "dates", precision: "day", mfg: "2026-10-01" }).error);
+    assert.equal(U.printedAs({ source: "dates", date_precision: "month", mfg_date: "2026-10-01", expiry_date: "2027-07-31" }), "MFG 2026-10 → EXP 2027-07");
+    assert.equal(U.printedAs({ source: "best_before" }), "Best before");
   });
 });
