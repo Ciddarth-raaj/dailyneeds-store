@@ -97,7 +97,7 @@ function ExpiryCapture() {
     const built = buildSaveBody(form);
     if (built.error) return toast.error(built.error);
     const body = { ...built.body };
-    if (config && config.all_stores) body.outlet_id = Number(outletId);
+    if (config && config.choose_outlet) body.outlet_id = Number(outletId);
     if (onDuplicate) {
       body.on_duplicate = onDuplicate;
       body.duplicate_id = duplicate.id;
@@ -153,7 +153,7 @@ function ExpiryCapture() {
                 <Text fontSize="sm" color="gray.500">
                   Outlet
                 </Text>
-                {config.all_stores ? (
+                {config.choose_outlet ? (
                   <Select size="sm" maxW="240px" value={outletId} onChange={(e) => setOutletId(e.target.value)} isDisabled={step !== "find"}>
                     <option value="">Choose outlet</option>
                     {(outlets || []).map((o) => (
@@ -170,7 +170,7 @@ function ExpiryCapture() {
               </Flex>
 
               {noOutlet ? (
-                <Text color="red.500">{config.all_stores ? "Choose the outlet first." : "Your login has no outlet. Ask HR to set your store."}</Text>
+                <Text color="red.500">{config.choose_outlet ? "Choose the outlet first." : "Your login has no outlet. Ask HR to set your store."}</Text>
               ) : null}
 
               {!noOutlet && step === "find" && (
