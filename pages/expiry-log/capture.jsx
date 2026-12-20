@@ -4,11 +4,9 @@ import {
   Badge,
   Box,
   Button,
-  Divider,
   Flex,
   FormControl,
   FormLabel,
-  Image,
   Input,
   Modal,
   ModalBody,
@@ -26,7 +24,7 @@ import {
 import toast from "react-hot-toast";
 import GlobalWrapper from "../../components/globalWrapper/globalWrapper";
 import CustomContainer from "../../components/CustomContainer";
-import BarcodeScanner from "../../components/expiryLog/BarcodeScanner";
+import ItemFinder, { ItemCard } from "../../components/expiryLog/ItemFinder";
 import useOutlets from "../../customHooks/useOutlets";
 import {
   getExpiryLogConfig,
@@ -48,41 +46,6 @@ const EMPTY_FORM = {
   qty: "",
 };
 
-const itemName = (i) => (i ? i.de_display_name || i.de_name || `Item ${i.product_id}` : "");
-
-function ItemRow({ item, onPick }) {
-  return (
-    <Flex
-      as="button"
-      type="button"
-      w="100%"
-      textAlign="left"
-      gap={3}
-      p={2}
-      borderWidth="1px"
-      borderRadius="md"
-      bg="white"
-      align="center"
-      onClick={() => onPick(item)}
-      _hover={{ bg: "purple.50" }}
-    >
-      <Box w="48px" h="48px" flexShrink={0} bg="gray.50" borderRadius="md" overflow="hidden">
-        {item.image_url ? <Image src={item.image_url} alt="" w="100%" h="100%" objectFit="contain" /> : null}
-      </Box>
-      <Box flex={1} minW={0}>
-        <Text fontWeight={600} fontSize="sm" noOfLines={2}>
-          {itemName(item)}
-        </Text>
-        <Text fontSize="xs" color="gray.500">
-          {item.product_id}
-          {item.brand_name ? ` · ${item.brand_name}` : ""}
-          {item.mrp != null ? ` · MRP ₹${item.mrp}` : ""}
-        </Text>
-      </Box>
-    </Flex>
-  );
-}
-
 function ExpiryCapture() {
   const router = useRouter();
   const [config, setConfig] = useState(null);
@@ -90,15 +53,10 @@ function ExpiryCapture() {
   const { outlets } = useOutlets({ directory: true });
   const [outletId, setOutletId] = useState("");
 
-  // step: scan -> (pick) -> confirm
-  const [step, setStep] = useState("scan");
-  const [manualCode, setManualCode] = useState("");
+  // step: find (scan / search / not in master) -> confirm
+  const [step, setStep] = useState("find");
+  const [finderKey, setFinderKey] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [choices, setChoices] = useState([]);
-  const [q, setQ] = useState("");
-  const [qMrp, setQMrp] = useState("");
-  const [results, setResults] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [duplicate, setDuplicate] = useState(null);
   const [saved, setSaved] = useState([]);
@@ -123,65 +81,16 @@ function ExpiryCapture() {
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   const reset = () => {
-    setStep("scan");
-    setManualCode("");
-    setNotice("");
-    setChoices([]);
-    setQ("");
-    setQMrp("");
-    setResults(null);
+    setStep("find");
+    setFinderKey((k) => k + 1);
     setForm(EMPTY_FORM);
     setDuplicate(null);
   };
 
-  const confirmItem = (item, extra = {}) => {
-    set({ item, notInMasterName: "", mrp: item && item.mrp != null ? String(item.mrp) : "", ...extra });
+  const onFound = (found) => {
+    set(found);
     setStep("confirm");
     setTimeout(() => qtyRef.current && qtyRef.current.focus(), 50);
-  };
-
-  const onBarcode = async (code) => {
-    const c = String(code || "").trim();
-    if (!c) return;
-    setBusy(true);
-    setNotice("");
-    try {
-      const r = await lookupBarcode(c, outletId);
-      if (r.code === 200) {
-        const items = r.data.items || [];
-        set({ barcode: r.data.barcode, captureMode: "barcode" });
-        if (items.length === 1) confirmItem(items[0], { barcode: r.data.barcode, captureMode: "barcode" });
-        else {
-          setChoices(items);
-          setStep("pick");
-        }
-      } else if (r.code === 404) {
-        set({ barcode: c, captureMode: "barcode" });
-        setNotice(`Barcode ${c} is not in the item master. Search by name, or save it as Not in master.`);
-        setChoices([]);
-        setStep("pick");
-      } else {
-        toast.error(r.msg || "Lookup failed");
-      }
-    } catch (e) {
-      toast.error("Could not reach the server");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const runSearch = async () => {
-    if (q.trim().length < 2) return;
-    setBusy(true);
-    try {
-      const r = await searchItems(q.trim(), qMrp, outletId);
-      if (r.code === 200) setResults(r.data || []);
-      else toast.error(r.msg || "Search failed");
-    } catch (e) {
-      toast.error("Could not reach the server");
-    } finally {
-      setBusy(false);
-    }
   };
 
   const save = async (onDuplicate) => {
@@ -245,7 +154,7 @@ function ExpiryCapture() {
                   Outlet
                 </Text>
                 {config.all_stores ? (
-                  <Select size="sm" maxW="240px" value={outletId} onChange={(e) => setOutletId(e.target.value)} isDisabled={step !== "scan"}>
+                  <Select size="sm" maxW="240px" value={outletId} onChange={(e) => setOutletId(e.target.value)} isDisabled={step !== "find"}>
                     <option value="">Choose outlet</option>
                     {(outlets || []).map((o) => (
                       <option key={o.outlet_id ?? o.id} value={String(o.outlet_id ?? o.id)}>
@@ -264,130 +173,19 @@ function ExpiryCapture() {
                 <Text color="red.500">{config.all_stores ? "Choose the outlet first." : "Your login has no outlet. Ask HR to set your store."}</Text>
               ) : null}
 
-              {!noOutlet && step === "scan" && (
-                <Stack spacing={4}>
-                  <BarcodeScanner onDetected={onBarcode} />
-                  <Flex gap={2}>
-                    <Input
-                      size="lg"
-                      inputMode="numeric"
-                      placeholder="Or type the barcode"
-                      value={manualCode}
-                      onChange={(e) => setManualCode(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && onBarcode(manualCode)}
-                    />
-                    <Button size="lg" onClick={() => onBarcode(manualCode)} isLoading={busy}>
-                      Find
-                    </Button>
-                  </Flex>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      set({ captureMode: "manual", barcode: "" });
-                      setStep("pick");
-                    }}
-                  >
-                    No barcode? Search by name
-                  </Button>
-                </Stack>
-              )}
-
-              {!noOutlet && step === "pick" && (
-                <Stack spacing={3}>
-                  {notice && (
-                    <Box p={3} bg="orange.50" borderRadius="md" fontSize="sm">
-                      {notice}
-                    </Box>
-                  )}
-                  {choices.length > 0 && (
-                    <>
-                      <Text fontWeight={600}>This barcode is on more than one item. Pick the one in hand:</Text>
-                      {choices.map((i) => (
-                        <ItemRow key={i.product_id} item={i} onPick={(it) => confirmItem(it)} />
-                      ))}
-                      <Divider />
-                    </>
-                  )}
-                  <Text fontWeight={600}>Search the item master</Text>
-                  <Flex gap={2}>
-                    <Input
-                      placeholder="Name, brand or item code"
-                      value={q}
-                      onChange={(e) => setQ(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && runSearch()}
-                    />
-                    <Input
-                      w="100px"
-                      placeholder="MRP"
-                      inputMode="decimal"
-                      value={qMrp}
-                      onChange={(e) => setQMrp(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && runSearch()}
-                    />
-                  </Flex>
-                  <Button onClick={runSearch} isLoading={busy} colorScheme="purple" variant="outline">
-                    Search
-                  </Button>
-                  {results && results.length === 0 && <Text fontSize="sm">No match.</Text>}
-                  {(results || []).map((i) => (
-                    <ItemRow key={i.product_id} item={i} onPick={(it) => confirmItem(it)} />
-                  ))}
-                  <Divider />
-                  <Text fontWeight={600}>Not in master</Text>
-                  <Text fontSize="xs" color="gray.500">
-                    Saves with the name you type and is flagged for the buyer.
-                  </Text>
-                  <Flex gap={2}>
-                    <Input
-                      placeholder="Name as printed on the pack"
-                      value={form.notInMasterName}
-                      onChange={(e) => set({ notInMasterName: e.target.value })}
-                    />
-                    <Button
-                      onClick={() => {
-                        if (!form.notInMasterName.trim()) return toast.error("Type the name first");
-                        set({ item: null, mrp: qMrp });
-                        setStep("confirm");
-                      }}
-                    >
-                      Use
-                    </Button>
-                  </Flex>
-                  <Button variant="ghost" onClick={reset}>
-                    Back to scan
-                  </Button>
-                </Stack>
+              {!noOutlet && step === "find" && (
+                <ItemFinder
+                  key={finderKey}
+                  lookup={(code) => lookupBarcode(code, outletId)}
+                  search={(q, mrp) => searchItems(q, mrp, outletId)}
+                  onFound={onFound}
+                  notInMasterHint="Saves with the name you type and is flagged for the buyer."
+                />
               )}
 
               {!noOutlet && step === "confirm" && (
                 <Stack spacing={4}>
-                  <Box p={3} borderWidth="1px" borderRadius="md" bg="white">
-                    {form.item ? (
-                      <Flex gap={3} align="center">
-                        {form.item.image_url ? <Image src={form.item.image_url} alt="" w="56px" h="56px" objectFit="contain" /> : null}
-                        <Box>
-                          <Text fontWeight={700}>{itemName(form.item)}</Text>
-                          <Text fontSize="xs" color="gray.500">
-                            {form.item.product_id}
-                            {form.item.brand_name ? ` · ${form.item.brand_name}` : ""}
-                            {form.item.supplier_name ? ` · ${form.item.supplier_name}` : ""}
-                          </Text>
-                          {form.barcode ? (
-                            <Text fontSize="xs" color="gray.500">
-                              Barcode {form.barcode}
-                            </Text>
-                          ) : null}
-                        </Box>
-                      </Flex>
-                    ) : (
-                      <Box>
-                        <Badge colorScheme="orange">Not in master</Badge>
-                        <Text fontWeight={700} mt={1}>
-                          {form.notInMasterName}
-                        </Text>
-                      </Box>
-                    )}
-                  </Box>
+                  <ItemCard found={form} />
 
                   <FormControl>
                     <FormLabel>MRP on the pack (₹)</FormLabel>

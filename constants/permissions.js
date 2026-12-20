@@ -640,6 +640,12 @@ export const PERMISSIONS = {
     manage_expiry_log: "Manage Expiry Log (change any outlet's entries; buyers)",
   },
 
+  // Shelf Life (/shelf-life). One shelf life per item, company-wide.
+  shelf_life: {
+    view_shelf_life: "View Shelf Life",
+    add_shelf_life: "Shelf Life Capture (scan, add, replace, correct)",
+  },
+
   // Uploads
   uploads: {
     view_stock_holding_report: "View Stock Holding Report",

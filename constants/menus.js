@@ -575,6 +575,18 @@ const ALL_PAGES_MENU = {
             selected: false,
             location: "/expiry-log/capture",
           },
+          shelf_life: {
+            title: "Shelf Life",
+            permission: "view_shelf_life",
+            selected: false,
+            location: "/shelf-life",
+          },
+          shelf_life_capture: {
+            title: "Shelf Life Capture",
+            permission: "add_shelf_life",
+            selected: false,
+            location: "/shelf-life/capture",
+          },
         },
       },
     },
