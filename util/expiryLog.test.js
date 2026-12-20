@@ -32,16 +32,15 @@ describe("expiry log screen rules", () => {
   it("save body: item from the master, month-only date", () => {
     const r = U.buildSaveBody({
       item: { product_id: 100001 }, barcode: "8901063010314", captureMode: "barcode",
-      mrp: "299", precision: "month", expiryMonth: "2027-03", mfg: "2026-09", batch: " B12 ", qty: "4",
+      mrp: "299", precision: "month", expiryMonth: "2027-03", qty: "4",
     });
     assert.deepEqual(r.body, {
       capture_mode: "barcode", precision: "month", qty: 4, item_code: 100001,
-      scanned_barcode: "8901063010314", mrp: 299, expiry: "2027-03", mfg: "2026-09", batch_no: "B12",
+      scanned_barcode: "8901063010314", mrp: 299, expiry: "2027-03",
     });
   });
   it("save body: not in master needs a name; bad qty and missing date refused", () => {
     assert.ok(U.buildSaveBody({ precision: "none", qty: "1" }).error);
-    assert.equal(U.buildSaveBody({ notInMasterName: "Pickle", precision: "none", qty: "1", mfg: "2026-01" }).body.mfg, undefined);
     assert.ok(U.buildSaveBody({ notInMasterName: "Pickle", precision: "day", qty: "1" }).error);
     assert.ok(U.buildSaveBody({ notInMasterName: "Pickle", precision: "none", qty: "0" }).error);
     assert.ok(U.buildSaveBody({ notInMasterName: "Pickle", precision: "none", qty: "1.5" }).error);

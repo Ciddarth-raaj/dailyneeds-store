@@ -117,9 +117,6 @@ function ExpiryLog() {
       { field: "qty", headerName: "Qty (pcs)", width: 110 },
       { field: "mrp", headerName: "MRP", valueGetter: (p) => p.data?.mrp ?? p.data?.master_mrp ?? "" },
       { field: "value_at_mrp", headerName: "Value at MRP", valueGetter: (p) => (p.data?.value_at_mrp == null ? "" : Number(p.data.value_at_mrp)) },
-      { field: "batch_no", headerName: "Batch" },
-      { field: "mfg_date", headerName: "MFG", hideByDefault: true },
-      { field: "shelf_life_days", headerName: "Shelf Life (days)", hideByDefault: true },
       { field: "supplier_name", headerName: "Supplier" },
       {
         field: "status",

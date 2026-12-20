@@ -65,7 +65,7 @@ function expiryText(row) {
 /**
  * The save body from the confirm form.
  * form: { item, notInMasterName, barcode, captureMode, mrp, precision,
- *         expiryDay, expiryMonth, mfg, batch, qty }
+ *         expiryDay, expiryMonth, qty }
  * Returns { body } or { error }.
  */
 function buildSaveBody(form) {
@@ -96,8 +96,6 @@ function buildSaveBody(form) {
   } else if (f.precision !== "none") {
     return { error: "Choose Date, Month only or No date" };
   }
-  if (f.precision !== "none" && f.mfg) body.mfg = f.mfg;
-  if (f.batch && String(f.batch).trim()) body.batch_no = String(f.batch).trim();
   if (!Number.isInteger(body.qty) || body.qty < 1) return { error: "Enter the quantity in pieces" };
   return { body };
 }

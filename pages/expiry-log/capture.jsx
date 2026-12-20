@@ -45,8 +45,6 @@ const EMPTY_FORM = {
   precision: "day",
   expiryDay: "",
   expiryMonth: "",
-  mfg: "",
-  batch: "",
   qty: "",
 };
 
@@ -398,7 +396,7 @@ function ExpiryCapture() {
 
                   <FormControl>
                     <FormLabel>Expiry</FormLabel>
-                    <RadioGroup value={form.precision} onChange={(v) => set({ precision: v, mfg: "" })}>
+                    <RadioGroup value={form.precision} onChange={(v) => set({ precision: v })}>
                       <Stack direction="row" spacing={5}>
                         {DATE_OPTIONS.map((o) => (
                           <Radio key={o.key} value={o.key} size="lg">
@@ -423,23 +421,6 @@ function ExpiryCapture() {
                         No date printed on the pack.
                       </Text>
                     )}
-                  </FormControl>
-
-                  {form.precision !== "none" && (
-                    <FormControl>
-                      <FormLabel>MFG (optional)</FormLabel>
-                      <Input
-                        size="lg"
-                        type={form.precision === "day" ? "date" : "month"}
-                        value={form.mfg}
-                        onChange={(e) => set({ mfg: e.target.value })}
-                      />
-                    </FormControl>
-                  )}
-
-                  <FormControl>
-                    <FormLabel>Batch (optional)</FormLabel>
-                    <Input size="lg" value={form.batch} onChange={(e) => set({ batch: e.target.value })} />
                   </FormControl>
 
                   <FormControl isRequired>
@@ -500,7 +481,6 @@ function ExpiryCapture() {
                   <Text fontWeight={700}>{duplicate.item_name}</Text>
                   <Text>
                     Expiry {expiryText(duplicate)} ({daysLeftText(duplicate.days_left)})
-                    {duplicate.batch_no ? ` · Batch ${duplicate.batch_no}` : ""}
                   </Text>
                   <Text>
                     Open entry: <b>{duplicate.qty} pcs</b>, logged by {duplicate.created_by_name || "-"} on {String(duplicate.created_at || "").slice(0, 10)}
