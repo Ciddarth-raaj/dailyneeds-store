@@ -7,13 +7,10 @@ import CustomInput from "../../../components/customInput/customInput";
 import styles from "../../../styles/createEpayment.module.css";
 import currencyFormatter from "../../../util/currencyFormatter";
 import Table from "../../../components/table/table";
-import { Flex } from "@chakra-ui/react";
+import { Alert, AlertIcon, Flex } from "@chakra-ui/react";
 import EmptyData from "../../../components/EmptyData";
-import {
-  handleCsvFile,
-  handleExcelFile,
-  handleFileImport,
-} from "../../../util/importFile";
+import { parseSpreadsheetFile } from "../../../util/parseSpreadsheetFile";
+import { parseEpaymentRows } from "../../../util/epaymentImport";
 import toast from "react-hot-toast";
 import { EBOOK_VALIDATION_SCHEMA } from "../../../validations/ebook";
 import EbookHelper from "../../../helper/ebook";
@@ -35,6 +32,7 @@ const EMPTY_POS_OBJECT = {
 function Create() {
   const router = useRouter();
   const [isImported, setIsImported] = useState(false);
+  const [unknownGateways, setUnknownGateways] = useState([]);
   const fileInputRef = useRef(null);
   const { storeId: userStoreId } = useUser().userConfig;
 
@@ -101,68 +99,24 @@ function Create() {
   };
 
   const handleFileChange = async (event, setValues) => {
+    const input = event.target;
+    const file = input.files[0];
+    if (!file) return;
+
     try {
-      const file = event.target.files[0];
-      const parsedData = await handleFileImport(file);
-      handleImportedList(parsedData, setValues);
+      const { date, posList, unknownGateways } = parseEpaymentRows(
+        await parseSpreadsheetFile(file)
+      );
+
+      setValues({ pos_list: posList, date, store_id: userStoreId });
+      setUnknownGateways(unknownGateways);
+      setIsImported(true);
     } catch (err) {
       console.log(err);
-    }
-  };
-
-  const handleImportedList = (list, setValues) => {
-    try {
-      if (list || list.length === 0) {
-        let date = new Date();
-        if (list.length > 0) {
-          const dateStr = list[0].Transaction_Date;
-          date = new Date(dateStr.split(" ")[0]);
-        }
-
-        const data = {};
-
-        list.forEach((item) => {
-          if (!item.POS_ID) return;
-
-          const PAYTM_TID = item.POS_ID.replaceAll("'", "");
-          if (!data[PAYTM_TID]) {
-            data[PAYTM_TID] = {};
-          }
-
-          const ITEM_KEY = item["Bank/Gateway"].replaceAll("'", "");
-
-          if (data[PAYTM_TID][ITEM_KEY]) {
-            data[PAYTM_TID][ITEM_KEY] += parseFloat(
-              item.Amount.replaceAll("'", "")
-            );
-          } else {
-            data[PAYTM_TID][ITEM_KEY] = parseFloat(
-              item.Amount.replaceAll("'", "")
-            );
-          }
-        });
-
-        const posList = [];
-
-        Object.keys(data).forEach((paytm_tid) => {
-          posList.push({
-            paytm_tid: paytm_tid,
-            hdur: data[paytm_tid].HDUR ?? 0,
-            hfpp: data[paytm_tid].HFPP ?? 0,
-            sedc: data[paytm_tid].SEDC ?? 0,
-            ppbl: data[paytm_tid].PPBL ?? 0,
-            is_imported: true,
-          });
-        });
-
-        setValues({ pos_list: posList, date, store_id: userStoreId });
-        setIsImported(true);
-      } else {
-        throw "Error parsing file";
-      }
-    } catch (err) {
-      console.log(err);
-      toast.error("Error parsing file");
+      toast.error(err?.message || "Error parsing file");
+    } finally {
+      // Without this the browser ignores choosing the same file again
+      input.value = "";
     }
   };
 
@@ -243,6 +197,21 @@ function Create() {
               }
             >
               {!isImported && <EmptyData message="Import Data to Continue" />}
+
+              {isImported && unknownGateways.length > 0 && (
+                <Alert status="warning" mb="14px">
+                  <AlertIcon />
+                  Not included in the totals below, unknown Bank/Gateway:{" "}
+                  {unknownGateways
+                    .map(
+                      ({ code, count, amount }) =>
+                        `${code} - ${currencyFormatter(
+                          amount
+                        )} (${count} transactions)`
+                    )
+                    .join(", ")}
+                </Alert>
+              )}
 
               {isImported && (
                 <div>
