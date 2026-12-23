@@ -525,6 +525,12 @@ const ALL_PAGES_MENU = {
     openPage: false,
     icon: "fa-book",
     subMenu: {
+      google_reviews: {
+        title: "Google Reviews",
+        permission: { anyOf: ["view_google_reviews", "reply_google_reviews", "manage_google_reviews"] },
+        selected: false,
+        location: "/google-reviews",
+      },
       retailpilot_sync: {
         title: "RetailPilot Sync",
         permission: "sync_retailpilot_stock",

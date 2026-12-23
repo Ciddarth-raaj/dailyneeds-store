@@ -733,6 +733,14 @@ export const PERMISSIONS = {
     approve_rehire_exception: "Approve Rejoin Despite Rehire Assessment (management)",
   },
 
+  // Google Reviews. Reply and Manage already include seeing every outlet, so
+  // neither needs View as well.
+  google_reviews: {
+    view_google_reviews: "View Google Reviews (own outlet only)",
+    reply_google_reviews: "Reply to Google Reviews: all outlets, draft, edit, approve & post, skip, delete",
+    manage_google_reviews: "Manage Google Reviews: connect Google, match outlets, run a sync",
+  },
+
   // Misc
   Miscellaneous: {
     all_stores: "Access All Stores",

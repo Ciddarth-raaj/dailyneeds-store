@@ -18,6 +18,9 @@
  *   undefined / null / ""   no requirement - the entry always shows
  *   "a_key"                 that one key, exactly as before
  *   ["a_key", "b_key"]      ALL of them
+ *   { anyOf: ["a", "b"] }   ANY of them, said out loud. For a page whose keys
+ *                           are alternatives: Google Reviews opens for whoever
+ *                           may view, reply or manage.
  *
  * AND rather than OR, deliberately and to match the backend. An array meaning
  * "any of these" would make a list of keys WEAKEN a condition as it grew,
@@ -47,6 +50,10 @@ function hasMenuPermission(permission, granted) {
   if (Array.isArray(permission)) {
     // An empty array is "no requirement", not "requires nothing so refuse".
     return permission.length === 0 || permission.every(holds);
+  }
+  if (typeof permission === "object") {
+    // A malformed condition refuses: never show an entry by accident.
+    return Array.isArray(permission.anyOf) && permission.anyOf.some(holds);
   }
   return holds(permission);
 }

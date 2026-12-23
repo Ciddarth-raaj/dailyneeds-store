@@ -76,6 +76,23 @@ test("extra permissions the user holds are irrelevant", () => {
   assert.strictEqual(hasMenuPermission(["view_reports", "view_employees"], user), true);
 });
 
+test("anyOf means any one of them, and a malformed condition refuses", () => {
+  const condition = { anyOf: ["view_google_reviews", "reply_google_reviews"] };
+  assert.strictEqual(hasMenuPermission(condition, granted("reply_google_reviews")), true);
+  assert.strictEqual(hasMenuPermission(condition, granted("view_google_reviews")), true);
+  assert.strictEqual(hasMenuPermission(condition, granted("view_employees")), false);
+  assert.strictEqual(hasMenuPermission({ anyOf: [] }, granted("view_employees")), false);
+  assert.strictEqual(hasMenuPermission({}, granted("view_employees")), false);
+});
+
+test("Google Reviews shows for whoever may view, reply or manage", () => {
+  const menus = fs.readFileSync(path.join(__dirname, "..", "constants", "menus.js"), "utf8");
+  assert.match(
+    menus,
+    /permission: \{ anyOf: \["view_google_reviews", "reply_google_reviews", "manage_google_reviews"\] \},\s+selected: false,\s+location: "\/google-reviews"/
+  );
+});
+
 /* ============================================== one implementation ====== */
 
 test("THE SIDEBARS NO LONGER CARRY THEIR OWN COPY OF THIS", () => {

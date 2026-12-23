@@ -25,6 +25,7 @@ const MODULE_TITLES = {
   gst: "GST",
   payroll: "Payroll",
   fnf_settlement: "F&F Settlement & Exit",
+  google_reviews: "Google Reviews",
   Miscellaneous: "Miscellaneous",
 };
 
@@ -63,6 +64,7 @@ const MODULE_ICONS = {
   gst: "fa-file-invoice-dollar",
   payroll: "fa-money-check-dollar",
   fnf_settlement: "fa-handshake",
+  google_reviews: "fa-star",
   Miscellaneous: "fa-ellipsis",
 };
 
