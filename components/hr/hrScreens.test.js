@@ -641,6 +641,13 @@ test("the list view keeps the detail a card leaves off", () => {
   assert.match(heading, /bank: "Bank"/);
 });
 
+test("the list shows the joining date as DD/MM/YYYY and sorts it as a date", () => {
+  const code = codeOf(list);
+  assert.match(code, /date_of_joining: displayDate\(toIsoDate\(e\.date_of_joining\)\) \|\| "—"/);
+  assert.match(code, /date_of_joining: \(row\) => toIsoDate\(row\.date_of_joining\)/);
+  assert.match(code, /sortAccessors=\{SORT_ACCESSORS\}/);
+});
+
 test("the card grid is paged, so 630 employees do not all mount at once", () => {
   const code = codeOf(list);
   assert.match(code, /const CARD_PAGE = \d+/);

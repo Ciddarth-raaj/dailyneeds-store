@@ -17,6 +17,9 @@ export default function Table({
   dontAffectPagination = false,
   defaultRowsPerPage = 50,
   multisort = false,
+  // { [column key]: (row) => value } for a column whose displayed text does
+  // not sort in the right order, such as a DD/MM/YYYY date.
+  sortAccessors,
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(defaultRowsPerPage);
@@ -28,7 +31,10 @@ export default function Table({
     }
   }, [rows, dontAffectPagination]);
 
-  const { sortState, toggleSort, sortedRows } = useTableSort({ rows });
+  const { sortState, toggleSort, sortedRows } = useTableSort({
+    rows,
+    accessors: sortAccessors,
+  });
 
   const totalPages = Math.ceil(sortedRows.length / rowsPerPage);
   const startIndex = (currentPage - 1) * rowsPerPage;

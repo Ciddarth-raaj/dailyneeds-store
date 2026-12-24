@@ -31,8 +31,15 @@ import useDesignations from "../../../customHooks/useDesignations";
 import EmployeeHelper from "../../../helper/employee";
 import HrHelper from "../../../helper/hr";
 import unwrapList from "../../../util/apiList";
+import { displayDate } from "../../../util/displayDate";
+import { toIsoDate } from "../../../util/joiningDate";
 import { statusSummaryIndex } from "../../../util/hrStatus";
 import BulkExportImport from "../../../components/Employee/BulkExportImport";
+
+// Joined is shown as DD/MM/YYYY but must sort by the actual date.
+const SORT_ACCESSORS = {
+  date_of_joining: (row) => toIsoDate(row.date_of_joining),
+};
 
 /**
  * Stage 0C / C3 — the HR employee master list.
@@ -285,7 +292,7 @@ function HrEmployeeList() {
       designation_name: e.designation_name || "—",
       department_name: e.department_name || "—",
       primary_contact_number: e.primary_contact_number || "—",
-      date_of_joining: e.date_of_joining || "—",
+      date_of_joining: displayDate(toIsoDate(e.date_of_joining)) || "—",
       status: <EmploymentBadge status={e.status} />,
       aadhaar: <AadhaarListBadge status={s.aadhaar_status} />,
       bank: <BankListBadge status={s.bank_status} payrollReady={s.bank_payroll_ready} />,
@@ -482,7 +489,13 @@ function HrEmployeeList() {
                     ) : null}
                   </>
                 ) : (
-                  <Table heading={heading} rows={tableRows} showPagination defaultRowsPerPage={50} />
+                  <Table
+                    heading={heading}
+                    rows={tableRows}
+                    sortAccessors={SORT_ACCESSORS}
+                    showPagination
+                    defaultRowsPerPage={50}
+                  />
                 )}
               </>
             )}
