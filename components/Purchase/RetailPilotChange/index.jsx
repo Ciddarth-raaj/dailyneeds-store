@@ -16,10 +16,10 @@ import {
 } from "@chakra-ui/react";
 import moment from "moment";
 import toast from "react-hot-toast";
-import { changeGuidance, formatChangeValue } from "../../../util/retailPilotChange";
+import { changeGuidance, debitNoteChangeGuidance, formatChangeValue } from "../../../util/retailPilotChange";
 
 /**
- * On a bill RetailPilot changed after it was approved or pushed to Tally:
+ * On a purchase bill or debit note RetailPilot changed after it was approved or pushed to Tally:
  * the old and new values, what to do, and (with onResolve) the button that
  * records it as done.
  */
@@ -27,13 +27,14 @@ function RetailPilotChange({ item, onResolve, onDone }) {
   const [saving, setSaving] = useState(false);
   const change = item?.retailpilot_change;
   if (!change) return null;
-  const guidance = changeGuidance(item);
+  const isDebitNote = item.debit_note_id != null;
+  const guidance = isDebitNote ? debitNoteChangeGuidance(item) : changeGuidance(item);
 
   const resolve = async () => {
     if (!window.confirm(guidance.confirm)) return;
     setSaving(true);
     try {
-      const response = await onResolve(item.purchase_id, change.fingerprint);
+      const response = await onResolve(isDebitNote ? item.debit_note_id : item.purchase_id, change.fingerprint);
       if (response?.code === 200) {
         toast.success("Marked as done");
       } else {
@@ -53,7 +54,7 @@ function RetailPilotChange({ item, onResolve, onDone }) {
       <AlertIcon />
       <Box flex="1">
         <AlertTitle>
-          Changed in RetailPilot after approval (found {moment(change.detected_at).format("DD-MM-YYYY")})
+          Changed in RetailPilot after {isDebitNote ? "import" : "approval"} (found {moment(change.detected_at).format("DD-MM-YYYY")})
         </AlertTitle>
         <AlertDescription>
           <Table size="sm" my={2}>

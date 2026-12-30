@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { changeLines, changeGuidance } = require("./retailPilotChange");
+const { changeLines, changeGuidance, debitNoteChangeLabel, debitNoteChangeGuidance } = require("./retailPilotChange");
 
 const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 
@@ -33,4 +33,17 @@ test("the filter lists changed bills of every date, and the server gets the chan
   const page = read("pages/purchase/index.jsx");
   assert.match(page, /if \(checkedFilters\.isChanged\) \{\s*(\/\/[^\n]*\n\s*)*return \{ retailpilot_changed: true/);
   assert.match(read("helper/purchase.js"), /retailpilot-change\/resolve`, \{\s*fingerprint,/);
+});
+
+test("a debit note: cancelled or changed, and what to do in each case", () => {
+  const flagged = (changes, over) => ({ retailpilot_change: { changes }, ...over });
+  const cancelled = [{ field: "Status", type: "text", from: "Active", to: "CANCELLED" }];
+  const edited = [{ field: "Debit note value", type: "amount", from: 1155, to: 945 }];
+  assert.equal(debitNoteChangeLabel({ retailpilot_change: null }), null);
+  assert.equal(debitNoteChangeLabel(flagged(cancelled)), "Cancelled in RetailPilot");
+  assert.equal(debitNoteChangeLabel(flagged(edited)), "Changed in RetailPilot");
+  assert.equal(debitNoteChangeGuidance(flagged(cancelled, { VoucherNo: "1700" })).button, "Cancelled in Tally");
+  assert.match(debitNoteChangeGuidance(flagged(cancelled)).text, /Do not approve it/);
+  assert.equal(debitNoteChangeGuidance(flagged(edited, { VoucherNo: "1700" })).button, "Corrected in Tally");
+  assert.equal(debitNoteChangeGuidance(flagged(edited)).button, "Mark as checked");
 });

@@ -14,6 +14,7 @@ import { Formik } from "formik";
 import React, { useEffect, useState } from "react";
 import CustomInput from "../../customInput/customInput";
 
+import RetailPilotChange from "../RetailPilotChange";
 import styles from "./styles.module.css";
 import moment from "moment";
 import toast from "react-hot-toast";
@@ -77,6 +78,7 @@ function DebitNoteModal({
   item,
   updatePurchase,
   unapprovePurchase,
+  resolveRetailPilotChange,
 }) {
   const [initialValues, setInitialValues] = useState(INITIAL_VALUES);
   const [editable, setEditable] = useState(true);
@@ -271,6 +273,7 @@ function DebitNoteModal({
           {({ values, handleSubmit }) => (
             <>
               <ModalBody>
+                <RetailPilotChange item={item} onResolve={resolveRetailPilotChange} onDone={onClose} />
                 <div className={styles.purchaseForm}>
                   <div className={styles.topContainer}>
                     <CustomInput

@@ -11,6 +11,7 @@ import FromToDateOutletPicker from "../../components/DateOutletPicker/FromToDate
 import { useDebitNote } from "../../customHooks/useDebitNote";
 import DebitNoteModal from "../../components/Purchase/PurchaseModal/DebitNoteModal";
 import DebitNoteRetailPilotSync from "../../components/DebitNote/RetailPilotSync";
+import { changeLines, debitNoteChangeLabel } from "../../util/retailPilotChange";
 import { exportToExcel } from "../../util/exportCSVFile";
 
 const HEADINGS = {
@@ -21,6 +22,7 @@ const HEADINGS = {
   tot_item_value: "MPRH Amount",
   total_amount: "Total Amount",
   status: "Status",
+  check: "Check",
   actions: "Actions",
 };
 
@@ -47,6 +49,7 @@ function Purchase() {
     isUpdated: false,
     isPending: false,
     isPushed: false,
+    isChanged: false,
   });
   const [sortConfig, setSortConfig] = useState({
     key: "mprh_pr_refno",
@@ -57,6 +60,11 @@ function Purchase() {
   const onClose = () => setSelectedPurchase(null);
 
   const filters = useMemo(() => {
+    if (checkedFilters.isChanged) {
+      // Every date: a correction can be to a debit note of any month.
+      return { retailpilot_changed: true, ...(selectedOutlet ? { store_id: selectedOutlet } : {}) };
+    }
+
     const filterItem = {};
 
     const startOfDay = new Date(fromDate);
@@ -96,6 +104,7 @@ function Purchase() {
     purchase,
     updatePurchase,
     unapprovePurchase,
+    resolveRetailPilotChange,
     deleteDebitNoteTallyResponse,
     refetch,
   } = useDebitNote(filters);
@@ -187,6 +196,18 @@ function Purchase() {
       mprh_pr_dt: moment(item.mprh_pr_dt).format("DD-MM-YYYY"),
       tot_item_value: currencyFormatter(item.tot_item_value),
       status: getStatus(item),
+      check: debitNoteChangeLabel(item) ? (
+        <Badge
+          colorScheme="red"
+          whiteSpace="normal"
+          textAlign="center"
+          title={changeLines(item.retailpilot_change.changes).join("\n")}
+        >
+          {debitNoteChangeLabel(item)}
+        </Badge>
+      ) : (
+        ""
+      ),
       total_amount: item.total_amount
         ? currencyFormatter(item.total_amount)
         : "-",
@@ -237,6 +258,7 @@ function Purchase() {
       isUpdated: false,
       isPending: false,
       isPushed: false,
+      isChanged: false,
       [key]: value,
     });
   };
@@ -250,6 +272,7 @@ function Purchase() {
       "MPRH Amount": item.tot_item_value,
       "Total Amount": item.total_amount,
       Status: getStatusUnformmated(item),
+      "Changed in RetailPilot": changeLines(item.retailpilot_change?.changes).join("; "),
     }));
 
     exportToExcel(
@@ -269,6 +292,7 @@ function Purchase() {
         item={selectedPurchase}
         updatePurchase={updatePurchase}
         unapprovePurchase={unapprovePurchase}
+        resolveRetailPilotChange={resolveRetailPilotChange}
       />
       <CustomContainer
         title="All Debit Note"
@@ -333,6 +357,13 @@ function Purchase() {
             onChange={(e) => handleCheckedFilters("isPushed", e.target.checked)}
           >
             Pushed to Tally
+          </Checkbox>
+          <Checkbox
+            isChecked={checkedFilters.isChanged}
+            colorScheme="red"
+            onChange={(e) => handleCheckedFilters("isChanged", e.target.checked)}
+          >
+            Changed in RetailPilot (all dates)
           </Checkbox>
         </Flex>
 

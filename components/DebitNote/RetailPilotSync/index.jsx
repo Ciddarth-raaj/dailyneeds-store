@@ -31,6 +31,7 @@ import moment from "moment";
 
 import usePermissions from "../../../customHooks/usePermissions";
 import currencyFormatter from "../../../util/currencyFormatter";
+import { changeLines } from "../../../util/retailPilotChange";
 import { runRetailPilotDebitNoteSync } from "../../../helper/debit_note";
 import {
   RETAILPILOT_SYNC_DEFAULT_DAYS,
@@ -65,6 +66,7 @@ function summary(r) {
     unchanged,
     approved,
     kept,
+    changed: ((r && r.changed_after_approval) || []).length,
     skipped: ((r && r.skipped) || []).length,
     warnings: ((r && r.warnings) || []).length,
   };
@@ -249,6 +251,7 @@ function SyncResult({ result }) {
   const notes = result.debit_notes || [];
   const skipped = result.skipped || [];
   const warnings = result.warnings || [];
+  const changed = result.changed_after_approval || [];
 
   return (
     <Stack spacing={4}>
@@ -261,7 +264,7 @@ function SyncResult({ result }) {
         </Text>
       </Flex>
 
-      <SimpleGrid columns={{ base: 2, md: 4 }} spacing={3}>
+      <SimpleGrid columns={{ base: 2, md: 5 }} spacing={3}>
         <Tile label={s.dryRun ? "New (would import)" : "New (imported)"} value={s.new} colorScheme="green" />
         <Tile
           label="Existing"
@@ -269,8 +272,41 @@ function SyncResult({ result }) {
           detail={`${s.updated} updated · ${s.unchanged} unchanged · ${s.approved} approved · ${s.kept} kept for Accounts`}
         />
         <Tile label="Skipped" value={s.skipped} colorScheme={s.skipped ? "orange" : undefined} />
+        <Tile
+          label="Changed or cancelled"
+          value={s.changed}
+          detail={s.changed ? "needs action, see below" : undefined}
+          colorScheme={s.changed ? "red" : undefined}
+        />
         <Tile label="Warnings" value={s.warnings} colorScheme={s.warnings ? "red" : undefined} />
       </SimpleGrid>
+
+      {changed.length > 0 && (
+        <Section title="Changed or cancelled in RetailPilot after import">
+          <Table size="sm">
+            <Thead>
+              <Tr>
+                <Th>MPRH Ref No</Th>
+                <Th>Supplier</Th>
+                <Th>Old value → new value</Th>
+              </Tr>
+            </Thead>
+            <Tbody>
+              {changed.map((c) => (
+                <Tr key={`${c.outlet}-${c.recon_slug}`}>
+                  <Td whiteSpace="nowrap">{c.refno}</Td>
+                  <Td>{c.supplier_name}</Td>
+                  <Td>
+                    {changeLines(c.changes).map((line) => (
+                      <Text key={line}>{line}</Text>
+                    ))}
+                  </Td>
+                </Tr>
+              ))}
+            </Tbody>
+          </Table>
+        </Section>
+      )}
 
       {warnings.length > 0 && (
         <Section title="Warnings">

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   deleteDebitNoteTallyResponse,
   getAllDebitNote,
+  resolveDebitNoteRetailPilotChange,
   updateDebitNote,
   updateDebitNoteFlags,
 } from "../helper/debit_note";
@@ -71,6 +72,14 @@ export function useDebitNote(filters) {
     await fetchPurchase(true);
   };
 
+  // The server's answer is returned as it is (409: changed again
+  // meanwhile), and the list is reloaded either way.
+  const resolveRetailPilotChange = async (debitNoteId, fingerprint) => {
+    const response = await resolveDebitNoteRetailPilotChange(debitNoteId, fingerprint);
+    await fetchPurchase(true);
+    return response;
+  };
+
   const deleteDebitNoteTallyResponseHandler = async (VoucherNo) => {
     try {
       const response = await deleteDebitNoteTallyResponse(VoucherNo);
@@ -98,6 +107,7 @@ export function useDebitNote(filters) {
     updatePurchase: updatePurchaseHandler,
     updatePurchaseFlags: updatePurchaseFlagsHandler,
     unapprovePurchase: unapprovePurchase,
+    resolveRetailPilotChange,
     deleteDebitNoteTallyResponse: deleteDebitNoteTallyResponseHandler,
   };
 }

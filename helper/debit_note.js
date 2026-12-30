@@ -40,6 +40,19 @@ export const getAllDebitNoteFromTally = async (filters) => {
   }
 };
 
+/** Marks what RetailPilot changed or cancelled as dealt with. */
+export const resolveDebitNoteRetailPilotChange = async (debitNoteId, fingerprint) => {
+  try {
+    const response = await API.post(`/debit-note/${debitNoteId}/retailpilot-change/resolve`, {
+      fingerprint,
+    });
+    return response.data;
+  } catch (err) {
+    console.log(err);
+    throw err;
+  }
+};
+
 export const deleteDebitNoteTallyResponse = async (VoucherNo) => {
   try {
     const response = await API.delete(`/debit-note/delete-tally/${VoucherNo}`);
