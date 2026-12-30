@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   deletePurchaseTallyResponseForPurchase,
   getAllPurchases,
+  resolveRetailPilotChange,
   updatePurchase,
   updatePurchaseFlags,
 } from "../helper/purchase";
@@ -64,6 +65,14 @@ export function usePurchase(filters) {
     }
   };
 
+  // The server's answer is returned as it is (409: RetailPilot changed the
+  // bill again meanwhile), and the list is reloaded either way.
+  const resolveRetailPilotChangeHandler = async (purchaseId, fingerprint) => {
+    const response = await resolveRetailPilotChange(purchaseId, fingerprint);
+    await fetchPurchase(true);
+    return response;
+  };
+
   const updatePurchaseFlagsHandler = async (purchaseId, flags) => {
     try {
       const response = await updatePurchaseFlags(purchaseId, flags);
@@ -105,6 +114,7 @@ export function usePurchase(filters) {
     updatePurchase: updatePurchaseHandler,
     updatePurchaseFlags: updatePurchaseFlagsHandler,
     unapprovePurchase: unapprovePurchase,
+    resolveRetailPilotChange: resolveRetailPilotChangeHandler,
     deletePurchaseTallyResponse: deletePurchaseTallyResponseHandler,
   };
 }

@@ -21,6 +21,7 @@ import { Formik, useFormikContext } from "formik";
 import React, { useEffect, useRef, useState } from "react";
 import CustomInput from "../../customInput/customInput";
 
+import RetailPilotChange from "../RetailPilotChange";
 import styles from "./styles.module.css";
 import moment from "moment";
 import toast from "react-hot-toast";
@@ -158,6 +159,7 @@ function PurchaseModal({
   item,
   updatePurchase,
   unapprovePurchase,
+  resolveRetailPilotChange,
   readOnly = false,
 }) {
   const [initialValues, setInitialValues] = useState(INITIAL_VALUES);
@@ -352,6 +354,11 @@ function PurchaseModal({
             <>
               <ModalBody>
                 <GstTypeWatcher item={item} />
+                <RetailPilotChange
+                  item={item}
+                  onResolve={readOnly ? undefined : resolveRetailPilotChange}
+                  onDone={onClose}
+                />
                 <DiscrepancyPanel
                   live={liveDiscrepancies(values)}
                   stored={item.discrepancies}

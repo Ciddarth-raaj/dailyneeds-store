@@ -10,6 +10,7 @@ import { Checkbox, Flex, Input, Text } from "@chakra-ui/react";
 
 import PurchaseModal from "../../components/Purchase/PurchaseModal";
 import RetailPilotSync from "../../components/Purchase/RetailPilotSync";
+import { changeLines } from "../../util/retailPilotChange";
 import { compareRefno } from "../../util/purchaseRefno";
 import FromToDateOutletPicker from "../../components/DateOutletPicker/FromToDateOutletPicker";
 import { exportToExcel } from "../../util/exportCSVFile";
@@ -29,8 +30,14 @@ function getStatusLabel(item) {
   return getStatusBadge(item)?.label ?? "";
 }
 
-/** The bill's discrepancies (util/purchaseDiscrepancy.js), as one badge. */
+/**
+ * What needs checking, as one badge: a change made in RetailPilot after
+ * approval first, then the bill's discrepancies (util/purchaseDiscrepancy.js).
+ */
 function getCheckBadge(item) {
+  if (item?.retailpilot_change) {
+    return { label: "Changed in RetailPilot", colorScheme: "red" };
+  }
   const list = item?.discrepancies || [];
   if (list.some((d) => d.severity === "block")) {
     return { label: "Correct before approval", colorScheme: "red" };
@@ -63,12 +70,18 @@ function Purchase() {
     isApproved: false,
     isPending: false,
     isPushed: false,
+    isChanged: false,
   });
 
   const isOpen = selectedPurchase !== null;
   const onClose = () => setSelectedPurchase(null);
 
   const filters = useMemo(() => {
+    if (checkedFilters.isChanged) {
+      // Every date: a correction can be to a bill of any month.
+      return { retailpilot_changed: true, ...(selectedOutlet ? { retail_outlet_id: selectedOutlet } : {}) };
+    }
+
     const filterItem = {};
 
     const startOfDay = new Date(fromDate);
@@ -105,6 +118,7 @@ function Purchase() {
     loading,
     updatePurchase,
     unapprovePurchase,
+    resolveRetailPilotChange,
     deletePurchaseTallyResponse,
     refetch,
   } = usePurchase(filters);
@@ -184,7 +198,10 @@ function Purchase() {
         minWidth: 170,
         valueGetter: (params) => getCheckBadge(params.data),
         tooltipValueGetter: (params) =>
-          (params.data?.discrepancies || []).map((d) => d.message).join("\n"),
+          [
+            ...changeLines(params.data?.retailpilot_change?.changes),
+            ...(params.data?.discrepancies || []).map((d) => d.message),
+          ].join("\n"),
       },
       {
         field: "purchase_id",
@@ -221,6 +238,7 @@ function Purchase() {
       isApproved: false,
       isPending: false,
       isPushed: false,
+      isChanged: false,
       [key]: value,
     });
   };
@@ -237,6 +255,7 @@ function Purchase() {
         ? currencyFormatter(item.total_amount)
         : "-",
       Status: getStatusLabel(item),
+      "Changed in RetailPilot": changeLines(item.retailpilot_change?.changes).join("; "),
     }));
 
     exportToExcel(
@@ -256,6 +275,7 @@ function Purchase() {
         item={selectedPurchase}
         updatePurchase={updatePurchase}
         unapprovePurchase={unapprovePurchase}
+        resolveRetailPilotChange={resolveRetailPilotChange}
       />
       <CustomContainer
         title="All Purchases"
@@ -311,6 +331,13 @@ function Purchase() {
             onChange={(e) => handleCheckedFilters("isPushed", e.target.checked)}
           >
             Pushed to Tally
+          </Checkbox>
+          <Checkbox
+            isChecked={checkedFilters.isChanged}
+            colorScheme="red"
+            onChange={(e) => handleCheckedFilters("isChanged", e.target.checked)}
+          >
+            Changed in RetailPilot (all dates)
           </Checkbox>
         </Flex>
 

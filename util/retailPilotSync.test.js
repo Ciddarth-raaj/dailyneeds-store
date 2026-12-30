@@ -8,7 +8,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { syncSummary, syncError, validDays } = require("./retailPilotSync");
+const { syncSummary, syncError, validDays, RETAILPILOT_SYNC_DEFAULT_DAYS } = require("./retailPilotSync");
 
 const root = path.join(__dirname, "..");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
@@ -29,6 +29,12 @@ test("summary: new, existing (updated + unchanged + approved), skipped and discr
     [s.dryRun, s.total, s.new, s.existing, s.updated, s.unchanged, s.approved, s.skipped, s.discrepancies, s.discrepancyBills],
     [true, 7, 4, 3, 1, 1, 1, 1, 3, 2]
   );
+});
+
+test("the look-back starts at 90 days, and bills changed after approval are counted", () => {
+  assert.equal(RETAILPILOT_SYNC_DEFAULT_DAYS, 90);
+  assert.equal(syncSummary({ code: 200, changed_after_approval: [{}, {}] }).changed, 2);
+  assert.equal(syncSummary({ code: 200 }).changed, 0);
 });
 
 test("summary of a run with nothing to do", () => {

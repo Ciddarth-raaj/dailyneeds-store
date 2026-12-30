@@ -8,6 +8,7 @@
  *                 (an approved bill is never touched)
  *   skipped       invoices not imported, each with its reason
  *   discrepancies findings for Accounts on the synced bills
+ *   changed       approved or pushed bills RetailPilot changed since
  *
  * Plain CommonJS with no dependencies, so `node --test` loads it as is.
  */
@@ -15,7 +16,7 @@
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 const RETAILPILOT_SYNC_MAX_DAYS = 90;
-const RETAILPILOT_SYNC_DEFAULT_DAYS = 3;
+const RETAILPILOT_SYNC_DEFAULT_DAYS = 90;
 
 function syncSummary(r) {
   const updated = n(r && r.updated);
@@ -32,6 +33,7 @@ function syncSummary(r) {
     unchanged,
     approved,
     skipped: ((r && r.skipped) || []).length,
+    changed: ((r && r.changed_after_approval) || []).length,
     discrepancies: discrepancies.length,
     discrepancyBills: new Set(discrepancies.map((d) => `${d.outlet}|${d.invoice_slug}`)).size,
   };

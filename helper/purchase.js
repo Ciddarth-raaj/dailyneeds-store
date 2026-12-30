@@ -62,6 +62,19 @@ export const getAllPurchasesFromTally = async (filters) => {
   }
 };
 
+/** Marks what RetailPilot changed after approval as dealt with. */
+export const resolveRetailPilotChange = async (purchaseId, fingerprint) => {
+  try {
+    const response = await API.post(`/purchase/${purchaseId}/retailpilot-change/resolve`, {
+      fingerprint,
+    });
+    return response.data;
+  } catch (err) {
+    console.log(err);
+    throw err;
+  }
+};
+
 /** Removes the Tally response of one purchase, by its id. */
 export const deletePurchaseTallyResponseForPurchase = async (purchaseId) => {
   try {

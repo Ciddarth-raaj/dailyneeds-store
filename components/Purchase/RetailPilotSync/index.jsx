@@ -31,6 +31,7 @@ import moment from "moment";
 
 import usePermissions from "../../../customHooks/usePermissions";
 import currencyFormatter from "../../../util/currencyFormatter";
+import { changeLines } from "../../../util/retailPilotChange";
 import { runRetailPilotPurchaseSync } from "../../../helper/purchase";
 import {
   ACTION_LABELS,
@@ -123,7 +124,7 @@ function RetailPilotSync({ onSynced }) {
               <Text fontSize="sm" color="gray.600">
                 Dry Run shows what a sync would do and imports nothing. Sync Now adds new bills and
                 updates unapproved bills RetailPilot changed, keeping Accounts&apos; corrections.
-                Approved bills are never touched.
+                Approved bills are never touched; the ones RetailPilot changed since are listed for you.
               </Text>
 
               {result && <SyncResult result={result} />}
@@ -222,6 +223,7 @@ function SyncResult({ result }) {
   const bills = result.bills || [];
   const skipped = result.skipped || [];
   const discrepancies = result.discrepancies || [];
+  const changed = result.changed_after_approval || [];
 
   return (
     <Stack spacing={4}>
@@ -234,7 +236,7 @@ function SyncResult({ result }) {
         </Text>
       </Flex>
 
-      <SimpleGrid columns={{ base: 2, md: 4 }} spacing={3}>
+      <SimpleGrid columns={{ base: 2, md: 5 }} spacing={3}>
         <Tile label={s.dryRun ? "New (would import)" : "New (imported)"} value={s.new} colorScheme="green" />
         <Tile
           label="Existing"
@@ -242,6 +244,12 @@ function SyncResult({ result }) {
           detail={`${s.updated} updated · ${s.unchanged} unchanged · ${s.approved} approved, not touched`}
         />
         <Tile label="Skipped" value={s.skipped} colorScheme={s.skipped ? "orange" : undefined} />
+        <Tile
+          label="Changed after approval"
+          value={s.changed}
+          detail={s.changed ? "needs action, see below" : undefined}
+          colorScheme={s.changed ? "red" : undefined}
+        />
         <Tile
           label="Discrepancies"
           value={s.discrepancies}
@@ -264,6 +272,33 @@ function SyncResult({ result }) {
                 <Tr key={`${x.invoice_slug}-${i}`}>
                   <Td>{x.invoice_slug}</Td>
                   <Td>{x.reason}</Td>
+                </Tr>
+              ))}
+            </Tbody>
+          </Table>
+        </Section>
+      )}
+
+      {changed.length > 0 && (
+        <Section title="Changed in RetailPilot after approval">
+          <Table size="sm">
+            <Thead>
+              <Tr>
+                <Th>MRC Ref No</Th>
+                <Th>Supplier</Th>
+                <Th>Old value → new value</Th>
+              </Tr>
+            </Thead>
+            <Tbody>
+              {changed.map((c) => (
+                <Tr key={`${c.outlet}-${c.invoice_slug}`}>
+                  <Td whiteSpace="nowrap">{c.mrc_ref}</Td>
+                  <Td>{c.supplier_name}</Td>
+                  <Td>
+                    {changeLines(c.changes).map((line) => (
+                      <Text key={line}>{line}</Text>
+                    ))}
+                  </Td>
                 </Tr>
               ))}
             </Tbody>
