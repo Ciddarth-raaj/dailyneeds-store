@@ -22,6 +22,7 @@ import React, { useEffect, useRef, useState } from "react";
 import CustomInput from "../../customInput/customInput";
 
 import RetailPilotChange from "../RetailPilotChange";
+import RetailPilotCheck from "../RetailPilotCheck";
 import styles from "./styles.module.css";
 import moment from "moment";
 import toast from "react-hot-toast";
@@ -354,6 +355,7 @@ function PurchaseModal({
             <>
               <ModalBody>
                 <GstTypeWatcher item={item} />
+                <RetailPilotCheck item={item} />
                 <RetailPilotChange
                   item={item}
                   onResolve={readOnly ? undefined : resolveRetailPilotChange}

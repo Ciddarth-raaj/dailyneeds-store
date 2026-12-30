@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { changeLines, changeGuidance, debitNoteChangeLabel, debitNoteChangeGuidance } = require("./retailPilotChange");
+const { changeLines, changeGuidance, checkState, tallyMismatch, debitNoteChangeLabel, debitNoteChangeGuidance } = require("./retailPilotChange");
 
 const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 
@@ -46,4 +46,22 @@ test("a debit note: cancelled or changed, and what to do in each case", () => {
   assert.match(debitNoteChangeGuidance(flagged(cancelled)).text, /Do not approve it/);
   assert.equal(debitNoteChangeGuidance(flagged(edited, { VoucherNo: "1700" })).button, "Corrected in Tally");
   assert.equal(debitNoteChangeGuidance(flagged(edited)).button, "Mark as checked");
+});
+
+test("the check line: matches, differs, not checked yet, or none", () => {
+  const at = "2026-12-30T08:30:00Z";
+  const dn = (over) => ({ mprh_pr_no: "REC-92C30Y", ...over });
+  assert.equal(checkState(dn({ retailpilot_check: { checked_at: at, differences: [] } })).status, "matches");
+  const d = checkState({ retailpilot: true, retailpilot_check: { checked_at: at, differences: [{ field: "Total GST", type: "amount", from: 10, to: 45.71 }] } });
+  assert.deepEqual([d.status, d.checkedAt, d.lines], ["differs", at, ["Total GST: 10.00 → 45.71"]]);
+  assert.equal(checkState(dn({ retailpilot_check: null })).status, "unchecked");
+  assert.equal(checkState({ mprh_pr_no: "77881" }), null, "a GoFrugal debit note");
+  assert.equal(checkState({ retailpilot: false }), null, "a GoFrugal bill");
+  assert.equal(checkState(dn({ retailpilot_change: { changes: [] } })), null, "the red box says it");
+});
+
+test("a total in Tally that is not the total here", () => {
+  assert.deepEqual(tallyMismatch({ VoucherNo: "1710", InvoiceValue: 24484, total_amount: "960.00" }), { tally: "24,484.00", dnds: "960.00" });
+  assert.equal(tallyMismatch({ VoucherNo: "1710", InvoiceValue: 960.4, total_amount: 960 }), null);
+  assert.equal(tallyMismatch({ InvoiceValue: 24484, total_amount: 960 }), null, "not in Tally");
 });

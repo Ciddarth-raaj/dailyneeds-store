@@ -15,6 +15,7 @@ import React, { useEffect, useState } from "react";
 import CustomInput from "../../customInput/customInput";
 
 import RetailPilotChange from "../RetailPilotChange";
+import RetailPilotCheck from "../RetailPilotCheck";
 import styles from "./styles.module.css";
 import moment from "moment";
 import toast from "react-hot-toast";
@@ -273,6 +274,7 @@ function DebitNoteModal({
           {({ values, handleSubmit }) => (
             <>
               <ModalBody>
+                <RetailPilotCheck item={item} />
                 <RetailPilotChange item={item} onResolve={resolveRetailPilotChange} onDone={onClose} />
                 <div className={styles.purchaseForm}>
                   <div className={styles.topContainer}>

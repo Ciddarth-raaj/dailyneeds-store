@@ -83,4 +83,35 @@ function debitNoteChangeGuidance(item) {
       };
 }
 
-module.exports = { isPushed, formatChangeValue, changeLines, changeGuidance, debitNoteChangeLabel, debitNoteChangeGuidance };
+/** Whether the sync brings this bill from RetailPilot (not an old GoFrugal one). */
+const isRetailPilotBill = (item) =>
+  !!(item && (item.retailpilot || String(item.mprh_pr_no || "").startsWith("REC-")));
+
+/**
+ * The line saying whether a bill agrees with RetailPilot, from
+ * retailpilot_check (the last sync's values against the bill as it is now).
+ * Null for a bill not from RetailPilot, and while an open change is shown.
+ * @returns {{ status: "matches"|"differs"|"unchecked", checkedAt, lines }}
+ */
+function checkState(item) {
+  if (!isRetailPilotBill(item) || item.retailpilot_change) return null;
+  const check = item.retailpilot_check;
+  if (!check) return { status: "unchecked", checkedAt: null, lines: [] };
+  const lines = changeLines(check.differences);
+  return { status: lines.length ? "differs" : "matches", checkedAt: check.checked_at, lines };
+}
+
+/**
+ * For a bill in Tally whose total there is not the total here (by more than
+ * a rupee, as on the Difference pages): { tally, dnds }, otherwise null.
+ */
+function tallyMismatch(item) {
+  if (!isPushed(item)) return null;
+  const tally = Number(item.InvoiceValue);
+  const dnds = Number(item.total_amount);
+  if (!item.InvoiceValue || !Number.isFinite(tally) || !Number.isFinite(dnds)) return null;
+  if (Math.abs(Math.abs(tally) - Math.abs(dnds)) <= 1) return null;
+  return { tally: formatAmount(tally), dnds: formatAmount(dnds) };
+}
+
+module.exports = { isPushed, checkState, tallyMismatch, formatChangeValue, changeLines, changeGuidance, debitNoteChangeLabel, debitNoteChangeGuidance };
