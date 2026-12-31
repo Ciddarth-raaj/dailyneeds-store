@@ -15,6 +15,7 @@ import {
 import GlobalWrapper from "../../../components/globalWrapper/globalWrapper";
 import CustomContainer from "../../../components/CustomContainer";
 import AgGrid from "../../../components/AgGrid";
+import SendMissingPunchPdfs from "../../../components/attendance/SendMissingPunchPdfs";
 import { DateRangeFilter } from "../../../components/DateRangeFilter";
 import usePermissions from "../../../customHooks/usePermissions";
 import useOutlets from "../../../customHooks/useOutlets";
@@ -199,17 +200,20 @@ export default function MissingAttendanceReportPage() {
         subtitle="One row per employee per attendance date with an odd number of punches - one punch of a pair never arrived. A day with no punches at all is an absence and is not shown here, and the current attendance date is never shown because the day is still being punched."
         filledHeader
         rightSection={
-          canExport ? (
-            <Button
-              size="sm"
-              variant="outline"
-              colorScheme="purple"
-              isLoading={exporting}
-              onClick={exportXlsx}
-            >
-              Export Excel
-            </Button>
-          ) : null
+          <Stack direction="row" spacing={2} flexWrap="wrap">
+            <SendMissingPunchPdfs />
+            {canExport ? (
+              <Button
+                size="sm"
+                variant="outline"
+                colorScheme="purple"
+                isLoading={exporting}
+                onClick={exportXlsx}
+              >
+                Export Excel
+              </Button>
+            ) : null}
+          </Stack>
         }
       >
         {accessDenied ? (
