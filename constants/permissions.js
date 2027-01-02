@@ -68,6 +68,8 @@ export const PERMISSIONS = {
   // two keys because they are the two keys the backend already checks.
   employee: {
     view_employees: "View Employees",
+    // Set another employee's login password. Administrators hold it already.
+    manage_user_accounts: "Manage Employee Login Passwords",
     view_employee_lifecycle: "View Employee Employment History",
     // The Aadhaar VERIFICATION STATUS on the employee profile - verified or
     // pending, the last four digits and the verified name. Listed here for
@@ -392,8 +394,6 @@ export const PERMISSIONS = {
   master: {
     view_branch: "View Branches",
     manage_ip_restrictions: "Manage IP Restrictions",
-    // Set another employee's login password. Administrators hold it already.
-    manage_user_accounts: "Manage Employee Login Passwords",
     view_master_list: "View Master List",
     view_product_distributors: "View Product Distributors",
     add_product_distributor: "Assign Product Distributor Buyer",

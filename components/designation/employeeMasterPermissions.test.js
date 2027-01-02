@@ -229,10 +229,11 @@ test("7. the Employee module offers exactly one more permission than before", ()
   // Sixteen after the Aadhaar STATUS key landed, seventeen after the
   // Aadhaar VERIFICATION key beside it, and eighteen after the historical
   // joining-date correction key; then the Aadhaar manual-approval key, one
-  // more, and twenty-one with the resignation-date correction key.
+  // more, twenty-one with the resignation-date correction key, and
+  // twenty-two with the login-password key (manage_user_accounts).
   assert.strictEqual(
     employeeKeys.length,
-    21,
+    22,
     "one key added and none removed"
   );
   assert.ok(employeeKeys.includes("employee_joining_date_historical_correction"));

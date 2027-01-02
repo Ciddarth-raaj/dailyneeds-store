@@ -92,6 +92,8 @@ test("Employees, Department and Designation are all inside HR", () => {
     "/designation",
     "/employee-shift-assignment",
     "/hr/employees",
+    // An administrator sets an employee's login password.
+    "/hr/login-passwords",
     // The compliance work queue beside the employee master, on the same key.
     "/hr/onboarding",
     // HR maps the RetailPilot user ids the warehouse reports record to employees.
@@ -382,6 +384,8 @@ test("HR navigation still appears exactly once, and still holds its pages", () =
     "/designation",
     "/employee-shift-assignment",
     "/hr/employees",
+    // An administrator sets an employee's login password.
+    "/hr/login-passwords",
     // The compliance work queue beside the employee master, on the same key.
     "/hr/onboarding",
     // HR maps the RetailPilot user ids the warehouse reports record to employees.
@@ -571,6 +575,8 @@ test("SALARY IS ENTERED FROM PAYROLL, AND THE EMPLOYEE MASTER STILL LINKS NOWHER
     "/designation",
     "/employee-shift-assignment",
     "/hr/employees",
+    // An administrator sets an employee's login password.
+    "/hr/login-passwords",
     "/hr/onboarding",
     // HR maps the RetailPilot user ids the warehouse reports record to employees.
     "/hr/retailpilot-staff",

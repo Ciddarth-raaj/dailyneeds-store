@@ -15,7 +15,7 @@ const PERMISSION_KEY = ["manage_user_accounts"];
 const EMPTY = { next: "", confirm: "", mustChange: true };
 
 /**
- * Master → Login Passwords: an administrator sets an employee's password.
+ * HR → Employee Master → Login Passwords: an administrator sets an employee's password.
  *
  * The server decides who may be changed and whether the password is good
  * enough; its wording is shown as it comes.
