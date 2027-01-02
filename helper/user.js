@@ -56,7 +56,7 @@ const UserHelper = {
 
   // ---- Administrator: another employee's login -----------------------------
 
-  /** Every login whose password the signed-in administrator can set. */
+  /** Every active employee and login; `user_id` is null where there is no login yet. */
   getAccounts: () =>
     new Promise(function (resolve, reject) {
       API.get("/user/accounts")
@@ -66,6 +66,23 @@ const UserHelper = {
             return;
           }
           resolve(res.data.data ?? []);
+        })
+        .catch((err) => reject(err));
+    }),
+
+  /** Create the login of an employee who has none, with its first password. */
+  createLoginFor: (employeeId, newPassword, mustChange) =>
+    new Promise(function (resolve, reject) {
+      API.post(`/user/employee/${employeeId}/login`, {
+        new_password: newPassword,
+        must_change: mustChange,
+      })
+        .then((res) => {
+          if (res.data?.code !== 200) {
+            reject(new Error(res.data?.msg || "Could not create login"));
+            return;
+          }
+          resolve(res.data);
         })
         .catch((err) => reject(err));
     }),
