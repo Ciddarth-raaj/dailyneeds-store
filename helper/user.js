@@ -54,6 +54,42 @@ const UserHelper = {
         .catch(() => resolve(false));
     }),
 
+  // ---- Administrator: another employee's login -----------------------------
+
+  /** Every login whose password the signed-in administrator can set. */
+  getAccounts: () =>
+    new Promise(function (resolve, reject) {
+      API.get("/user/accounts")
+        .then((res) => {
+          if (res.data?.code !== 200) {
+            reject(new Error(res.data?.msg || "Could not load logins"));
+            return;
+          }
+          resolve(res.data.data ?? []);
+        })
+        .catch((err) => reject(err));
+    }),
+
+  /**
+   * Set another account's password. With `mustChange` the employee has to
+   * choose their own at the next sign-in.
+   */
+  setPasswordFor: (userId, newPassword, mustChange) =>
+    new Promise(function (resolve, reject) {
+      API.post(`/user/${userId}/set-password`, {
+        new_password: newPassword,
+        must_change: mustChange,
+      })
+        .then((res) => {
+          if (res.data?.code !== 200) {
+            reject(new Error(res.data?.msg || "Could not change password"));
+            return;
+          }
+          resolve(res.data);
+        })
+        .catch((err) => reject(err));
+    }),
+
   // ---- Telegram linking and Telegram-delivered reset (production) ---------
 
   /** Whether this user can receive a reset code, and whether the bot is set up. */

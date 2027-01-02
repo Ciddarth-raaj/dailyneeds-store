@@ -49,7 +49,7 @@ export function validate({ current, next, confirm }) {
 }
 
 /** A password box with its own show/hide toggle. */
-function PasswordField({ label, value, onChange, error, autoFocus }) {
+export function PasswordField({ label, value, onChange, error, autoFocus }) {
   const [visible, setVisible] = useState(false);
 
   return (

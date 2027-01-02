@@ -102,6 +102,14 @@ const ALL_PAGES_MENU = {
         selected: false,
         location: "/master/company-details",
       },
+      // Set an employee's login password. Administrators only until the key is
+      // granted to a designation.
+      login_passwords: {
+        title: "Login Passwords",
+        permission: "manage_user_accounts",
+        selected: false,
+        location: "/master/login-passwords",
+      },
       branch_and_restrictions: {
         title: "Branch and Restrictions",
         subMenu: {
